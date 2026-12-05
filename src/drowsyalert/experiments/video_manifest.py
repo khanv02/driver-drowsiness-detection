@@ -9,7 +9,7 @@ from datetime import date
 from pathlib import Path
 from typing import Callable, Iterable
 
-from drowsyalert.experiments.records import file_sha256
+from drowsyalert.utils.files import file_sha256
 
 VIDEO_MANIFEST_FIELDS = (
     "clip_id",

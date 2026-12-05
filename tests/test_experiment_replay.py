@@ -11,6 +11,7 @@ from drowsyalert.experiments.batch import (
 )
 from drowsyalert.experiments.evaluation import EvaluationProtocol
 from drowsyalert.experiments.records import (
+    FRAME_FIELDS,
     build_run_record,
     finalize_run_record,
     write_run_record,
@@ -156,6 +157,25 @@ def test_replay_rebases_stored_head_pitch_against_the_candidate_reference():
     assert detected["frames"][-1]["pitch"] == pytest.approx(25.0)
     assert rebased["frames"][-1]["head_down"] is False
     assert rebased["frames"][-1]["pitch"] == pytest.approx(15.0)
+
+
+def test_replay_keeps_the_frame_field_contract():
+    config = make_config()
+    row = {field: None for field in FRAME_FIELDS}
+    row.update(
+        frame=0,
+        timestamp=0.0,
+        processing_ms=1.0,
+        valid=True,
+        ear_left=0.3,
+        ear_right=0.3,
+        state="UNKNOWN",
+    )
+    record = make_record(config, [row])
+
+    replayed = replay_run_record(record, config)
+
+    assert set(replayed["frames"][0]) == set(FRAME_FIELDS)
 
 
 def test_bounded_sweep_is_deterministic_and_skips_invalid_configurations():

@@ -64,6 +64,17 @@ def test_json_round_trip_and_overwrite_refusal(tmp_path):
         write_run_record(path, final)
 
 
+def test_non_finite_values_are_rejected_before_json_write():
+    with pytest.raises(ValueError, match="non-finite"):
+        finalize_run_record(
+            base_record(),
+            [{"frame": 0, "timestamp": float("nan")}],
+            status="completed",
+            wall_seconds=1.0,
+            audio={},
+        )
+
+
 @pytest.mark.parametrize("key", ["image", "raw_frame", "frame_data", "pixels"])
 def test_raw_frame_fields_are_rejected(key):
     with pytest.raises(ValueError, match="Raw frame"):

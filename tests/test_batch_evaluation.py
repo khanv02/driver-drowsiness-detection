@@ -10,8 +10,8 @@ from drowsyalert.experiments.batch import (
     run_batch,
     validate_batch_plan,
 )
-from drowsyalert.experiments.records import file_sha256
 from drowsyalert.utils.config import Config
+from drowsyalert.utils.files import file_sha256
 
 
 def clips():

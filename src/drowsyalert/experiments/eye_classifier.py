@@ -1,7 +1,6 @@
 """One-way held-out evaluation for a frozen EyeCNN checkpoint and manifest."""
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 
@@ -9,18 +8,9 @@ import torch
 from sklearn.metrics import accuracy_score, confusion_matrix, precision_recall_fscore_support
 from torch.utils.data import DataLoader
 
-from drowsyalert.models.eye_cnn import CLASS_NAMES, load_checkpoint
+from drowsyalert.models.eye_cnn import CLASS_NAMES, load_checkpoint, resolve_device
 from drowsyalert.models.train import EyeDataset
-
-
-def _sha256(path: Path) -> str:
-    if not path.is_file():
-        raise FileNotFoundError(path)
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        while block := source.read(1024 * 1024):
-            digest.update(block)
-    return digest.hexdigest()
+from drowsyalert.utils.files import file_sha256
 
 
 def classification_metrics(truth: list[int], predicted: list[int]) -> dict:
@@ -52,14 +42,6 @@ def classification_metrics(truth: list[int], predicted: list[int]) -> dict:
     }
 
 
-def _device_name(device: str) -> str:
-    if device == "auto":
-        return "cuda" if torch.cuda.is_available() else "cpu"
-    if device == "cuda" and not torch.cuda.is_available():
-        raise RuntimeError("CUDA was requested but is not available")
-    return device
-
-
 def evaluate(
     checkpoint_path: Path,
     manifest: Path,
@@ -77,15 +59,15 @@ def evaluate(
         raise FileExistsError(
             f"Held-out result already exists: {result_path}. Refusing to overwrite it."
         )
-    manifest_hash = _sha256(manifest)
-    checkpoint_hash = _sha256(checkpoint_path)
+    manifest_hash = file_sha256(manifest)
+    checkpoint_hash = file_sha256(checkpoint_path)
     model, checkpoint = load_checkpoint(checkpoint_path)
     metadata = checkpoint.get("metadata", {})
     if metadata.get("manifest_sha256") != manifest_hash:
         raise ValueError("Checkpoint manifest identity does not match the evaluation manifest")
     if metadata.get("selected_by") != "validation_macro_f1":
         raise ValueError("Checkpoint does not record validation-only model selection")
-    target = _device_name(device)
+    target = resolve_device(device)
     model = model.to(target).eval()
     loader = DataLoader(EyeDataset(manifest, "test"), batch_size=batch_size, num_workers=0)
     truth: list[int] = []

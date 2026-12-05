@@ -1,6 +1,5 @@
 """Deterministic aggregation of approved annotations and headless run records."""
 
-import json
 import math
 import statistics
 from dataclasses import dataclass
@@ -21,6 +20,7 @@ from drowsyalert.experiments.metrics import (
     status_intervals,
     system_accuracy,
 )
+from drowsyalert.experiments.records import write_json
 
 
 @dataclass(frozen=True)
@@ -177,10 +177,7 @@ def evaluate_method_runs(
 
 
 def write_evaluation_result(path: Path, result: Mapping, *, overwrite: bool = False) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w" if overwrite else "x", encoding="utf-8", newline="\n") as destination:
-        json.dump(result, destination, indent=2, sort_keys=True, allow_nan=False)
-        destination.write("\n")
+    write_json(path, result, overwrite=overwrite)
 
 
 def _validate_runs(

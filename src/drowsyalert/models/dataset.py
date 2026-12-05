@@ -11,6 +11,8 @@ import cv2
 import numpy as np
 from sklearn.model_selection import GroupShuffleSplit
 
+from drowsyalert.utils.files import file_sha256
+
 LABELS = {
     "open": 0,
     "openeyes": 0,
@@ -101,14 +103,6 @@ def difference_hash(image: np.ndarray) -> int:
     for bit in (gray[:, 1:] > gray[:, :-1]).ravel():
         value = (value << 1) | int(bit)
     return value
-
-
-def _file_sha256(path: Path) -> str:
-    digest = sha256()
-    with path.open("rb") as source:
-        while block := source.read(1024 * 1024):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _normalise_source(value: str) -> str:
@@ -245,7 +239,7 @@ def prepare(
                 raw_group = _cew_pair_group(source, label)
             else:
                 raw_group = "source:" + source
-            source_digest = _file_sha256(image_path)
+            source_digest = file_sha256(image_path)
             source_hashes[source] = source_digest
             image = cv2.imread(str(image_path))
             if image is None:
@@ -360,7 +354,7 @@ def prepare(
             )
         ),
         "splits": split_report,
-        "manifest_sha256": _file_sha256(manifest),
+        "manifest_sha256": file_sha256(manifest),
         "warnings": warnings,
     }
     (output / "dataset.json").write_text(

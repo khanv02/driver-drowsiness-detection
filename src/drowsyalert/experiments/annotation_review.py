@@ -99,41 +99,28 @@ class ReviewScheduleRow:
 
 
 def load_manifest_worklist(path: Path) -> list[ReviewClip]:
-    with path.open(newline="", encoding="utf-8-sig") as source:
-        reader = csv.DictReader(source)
-        if tuple(reader.fieldnames or ()) != VIDEO_MANIFEST_FIELDS:
-            raise ValueError("Video manifest columns do not match the versioned contract")
-        rows = [
-            ReviewClip(
-                clip_id=row["clip_id"],
-                relative_path=row["relative_path"],
-                duration_seconds=float(row["duration_seconds"]),
-                source_category=row["source_category"],
-                sex_group=row["sex_group"],
-                subject_group=row["subject_group"],
-                session_group=row["session_group"],
-                split=row["split"],
-            )
-            for row in reader
-        ]
+    rows = [
+        ReviewClip(
+            clip_id=row["clip_id"],
+            relative_path=row["relative_path"],
+            duration_seconds=float(row["duration_seconds"]),
+            source_category=row["source_category"],
+            sex_group=row["sex_group"],
+            subject_group=row["subject_group"],
+            session_group=row["session_group"],
+            split=row["split"],
+        )
+        for row in _read_rows(path, VIDEO_MANIFEST_FIELDS, "Video manifest")
+    ]
     _validate_worklist(rows)
     return rows
 
 
 def load_worklist(path: Path) -> list[ReviewClip]:
-    with path.open(newline="", encoding="utf-8-sig") as source:
-        reader = csv.DictReader(source)
-        if tuple(reader.fieldnames or ()) != WORKLIST_FIELDS:
-            raise ValueError("Review worklist columns do not match the versioned contract")
-        rows = [
-            ReviewClip(
-                **{
-                    **row,
-                    "duration_seconds": float(row["duration_seconds"]),
-                }
-            )
-            for row in reader
-        ]
+    rows = [
+        ReviewClip(**{**row, "duration_seconds": float(row["duration_seconds"])})
+        for row in _read_rows(path, WORKLIST_FIELDS, "Review worklist")
+    ]
     _validate_worklist(rows)
     return rows
 
@@ -141,12 +128,7 @@ def load_worklist(path: Path) -> list[ReviewClip]:
 def write_worklist(path: Path, rows: Iterable[ReviewClip], *, overwrite: bool = False) -> None:
     values = sorted(rows, key=lambda row: row.clip_id)
     _validate_worklist(values)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w" if overwrite else "x", newline="", encoding="utf-8") as destination:
-        writer = csv.DictWriter(destination, fieldnames=WORKLIST_FIELDS)
-        writer.writeheader()
-        for row in values:
-            writer.writerow(row.as_dict())
+    _write_rows(path, WORKLIST_FIELDS, values, overwrite=overwrite)
 
 
 def build_evaluation_worklist(
@@ -228,43 +210,28 @@ def build_review_schedule(
 def write_review_schedule(
     path: Path, rows: Iterable[ReviewScheduleRow], *, overwrite: bool = False
 ) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w" if overwrite else "x", newline="", encoding="utf-8") as destination:
-        writer = csv.DictWriter(destination, fieldnames=REVIEW_SCHEDULE_FIELDS)
-        writer.writeheader()
-        for row in rows:
-            writer.writerow(row.as_dict())
+    _write_rows(path, REVIEW_SCHEDULE_FIELDS, rows, overwrite=overwrite)
 
 
 def load_draft_events(path: Path) -> list[DraftEvent]:
     if not path.exists():
         return []
-    with path.open(newline="", encoding="utf-8-sig") as source:
-        reader = csv.DictReader(source)
-        if tuple(reader.fieldnames or ()) != DRAFT_EVENT_FIELDS:
-            raise ValueError("Draft event columns do not match the versioned contract")
-        rows = [
-            DraftEvent(
-                clip_id=row["clip_id"],
-                start_seconds=float(row["start_seconds"]),
-                end_seconds=float(row["end_seconds"]),
-                label=row["label"],
-            )
-            for row in reader
-        ]
-    return rows
+    return [
+        DraftEvent(
+            clip_id=row["clip_id"],
+            start_seconds=float(row["start_seconds"]),
+            end_seconds=float(row["end_seconds"]),
+            label=row["label"],
+        )
+        for row in _read_rows(path, DRAFT_EVENT_FIELDS, "Draft event")
+    ]
 
 
 def write_draft_events(
     path: Path, rows: Iterable[DraftEvent], *, overwrite: bool = False
 ) -> None:
     values = sorted(rows, key=lambda row: (row.clip_id, row.start_seconds, row.end_seconds))
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w" if overwrite else "x", newline="", encoding="utf-8") as destination:
-        writer = csv.DictWriter(destination, fieldnames=DRAFT_EVENT_FIELDS)
-        writer.writeheader()
-        for row in values:
-            writer.writerow(row.as_dict())
+    _write_rows(path, DRAFT_EVENT_FIELDS, values, overwrite=overwrite)
 
 
 def add_draft_event(
@@ -334,12 +301,7 @@ def finalize_annotations(
 
 def write_annotations(path: Path, rows: Iterable[Annotation], *, overwrite: bool = False) -> None:
     values = sorted(rows, key=lambda row: (row.clip_id, row.start_seconds, row.end_seconds))
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w" if overwrite else "x", newline="", encoding="utf-8") as destination:
-        writer = csv.DictWriter(destination, fieldnames=ANNOTATION_FIELDS)
-        writer.writeheader()
-        for row in values:
-            writer.writerow(row.as_dict())
+    _write_rows(path, ANNOTATION_FIELDS, values, overwrite=overwrite)
 
 
 def worklist_summary(rows: Iterable[ReviewClip]) -> str:
@@ -349,6 +311,26 @@ def worklist_summary(rows: Iterable[ReviewClip]) -> str:
         for status in REVIEW_STATUSES
     }
     return json.dumps({"clips": len(values), "status_counts": counts}, sort_keys=True)
+
+
+def _read_rows(path: Path, fields: tuple[str, ...], contract: str) -> list[dict[str, str]]:
+    with path.open(newline="", encoding="utf-8-sig") as source:
+        reader = csv.DictReader(source)
+        if tuple(reader.fieldnames or ()) != fields:
+            raise ValueError(f"{contract} columns do not match the versioned contract")
+        return list(reader)
+
+
+def _write_rows(
+    path: Path, fields: tuple[str, ...], rows: Iterable, *, overwrite: bool = False
+) -> None:
+    values = list(rows)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w" if overwrite else "x", newline="", encoding="utf-8") as destination:
+        writer = csv.DictWriter(destination, fieldnames=fields)
+        writer.writeheader()
+        for row in values:
+            writer.writerow(row.as_dict())
 
 
 def _validate_worklist(rows: Iterable[ReviewClip]) -> None:

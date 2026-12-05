@@ -12,7 +12,6 @@ from drowsyalert.detection.face import FaceDetector
 from drowsyalert.experiments.records import (
     FRAME_FIELDS,
     build_run_record,
-    file_sha256,
     finalize_run_record,
     write_run_record,
 )
@@ -24,6 +23,7 @@ from drowsyalert.pipeline.decision import DecisionEngine, method_metadata
 from drowsyalert.pipeline.source import VideoSource
 from drowsyalert.types import AlertState
 from drowsyalert.utils.config import Config
+from drowsyalert.utils.files import file_sha256
 from drowsyalert.utils.overlay import draw_overlay
 
 LOGGER = logging.getLogger(__name__)

@@ -1,10 +1,8 @@
 """Deterministic validation-only replay and bounded configuration sweeps."""
 
 import itertools
-import json
 import math
 import statistics
-from collections import deque
 from dataclasses import asdict, dataclass, fields, replace
 from pathlib import Path
 from typing import Iterable, Iterator, Mapping
@@ -16,8 +14,10 @@ from drowsyalert.experiments.annotations import (
 )
 from drowsyalert.experiments.batch import BatchPlan, batch_plan_sha256, validate_batch_plan
 from drowsyalert.experiments.evaluation import EvaluationProtocol, evaluate_method_runs
-from drowsyalert.experiments.records import canonical_sha256, read_run_record
+from drowsyalert.experiments.records import canonical_sha256, read_run_record, write_json
+from drowsyalert.features.extra import CueTracker
 from drowsyalert.features.temporal import TemporalTracker
+from drowsyalert.models.ear import classify_ear
 from drowsyalert.pipeline.decision import DecisionEngine
 from drowsyalert.types import ExtraFeatures, EyeState
 from drowsyalert.utils.config import Config
@@ -114,16 +114,20 @@ def replay_run_record(record: Mapping, config: Config) -> dict:
         config.max_gap_seconds,
         source="landmark_ear",
     )
-    extra_tracker = _ReplayExtraTracker(
-        config, method, 0.0 if source_reference is None else source_reference
-    )
+    cues = CueTracker(config, method)
     engine = DecisionEngine(config, method)
     replayed_frames = []
     for frame in frames:
         timestamp = _required_finite(frame.get("timestamp"), "frame timestamp")
         eye_state, eye_reason = _replay_eye_state(frame, config.ear_threshold)
         temporal = tracker.update(timestamp, eye_state)
-        extra = extra_tracker.update(frame, timestamp)
+        extra, relative_pitch = _replay_extra(
+            cues,
+            frame,
+            timestamp,
+            config,
+            0.0 if source_reference is None else source_reference,
+        )
         decision = engine.decide(eye_state, temporal, extra)
         output = dict(frame)
         output.update(
@@ -145,7 +149,7 @@ def replay_run_record(record: Mapping, config: Config) -> dict:
             yawn_event=extra.yawn_event,
             yawn_active_seconds=extra.yawn_active_seconds,
             yawn_reason=extra.yawn_reason,
-            pitch=extra_tracker.relative_pitch,
+            pitch=relative_pitch,
             head_down_seconds=extra.head_down_seconds,
             head_down=extra.head_down,
             head_pose_valid=extra.head_pose_valid,
@@ -300,120 +304,50 @@ def run_validation_sweep(
 
 
 def write_sweep_result(path: Path, result: Mapping, *, overwrite: bool = False) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w" if overwrite else "x", encoding="utf-8", newline="\n") as destination:
-        json.dump(result, destination, indent=2, sort_keys=True, allow_nan=False)
-        destination.write("\n")
+    write_json(path, result, overwrite=overwrite)
 
 
 def _replay_eye_state(frame: Mapping, threshold: float) -> tuple[EyeState, str]:
     if not bool(frame.get("valid")):
         return EyeState.UNKNOWN, str(frame.get("observation_reason") or "Face unavailable")
     ears = (_finite(frame.get("ear_left")), _finite(frame.get("ear_right")))
-    valid = tuple(value is not None for value in ears)
-    if any(flag and value >= threshold for flag, value in zip(valid, ears, strict=True)):
-        return EyeState.OPEN, ""
-    if all(valid) and all(value < threshold for value in ears):
-        return EyeState.CLOSED, ""
-    return EyeState.UNKNOWN, "Bilateral EAR evidence unavailable"
+    return classify_ear(ears, None, threshold)
 
 
-class _ReplayExtraTracker:
-    def __init__(self, config: Config, method: str, source_reference: float):
-        self.config = config
-        self.method = method
-        self.source_reference = source_reference
-        self.last_time = None
-        self.yawn_start = None
-        self.yawn_counted = False
-        self.yawns = deque()
-        self.head_start = None
-        self.relative_pitch = None
-
-    def update(self, frame: Mapping, timestamp: float) -> ExtraFeatures:
-        gap = (
-            self.last_time is not None
-            and timestamp - self.last_time > self.config.max_gap_seconds
-        )
-        self.last_time = timestamp
-        if self.method == "perclos-yawn":
-            return self._update_yawn(frame, timestamp, gap)
-        if self.method == "perclos-head-pose":
-            return self._update_head_pose(frame, timestamp, gap)
-        return ExtraFeatures()
-
-    def _update_yawn(self, frame: Mapping, timestamp: float, gap: bool) -> ExtraFeatures:
-        while self.yawns and self.yawns[0] < timestamp - self.config.window_seconds:
-            self.yawns.popleft()
-        valid = bool(frame.get("valid"))
-        if gap or not valid:
-            self.yawn_start = None
-            self.yawn_counted = False
+def _replay_extra(
+    cues: CueTracker,
+    frame: Mapping,
+    timestamp: float,
+    config: Config,
+    source_reference: float,
+) -> tuple[ExtraFeatures, float | None]:
+    valid = bool(frame.get("valid"))
+    if cues.method == "perclos-yawn":
         mar = _finite(frame.get("mar"))
-        if not valid or mar is None:
-            return ExtraFeatures(
-                yawns=len(self.yawns),
-                yawn_reason=(
-                    str(frame.get("observation_reason") or "Mouth landmarks unavailable")
-                    if not valid
-                    else "Mouth observation unavailable"
-                ),
-            )
-        event = False
-        active_seconds = 0.0
-        if mar >= self.config.yawn_threshold:
-            if self.yawn_start is None:
-                self.yawn_start = timestamp
-            active_seconds = timestamp - self.yawn_start
-            if not self.yawn_counted and active_seconds >= self.config.yawn_seconds - 1e-9:
-                self.yawns.append(timestamp)
-                self.yawn_counted = True
-                event = True
-        else:
-            self.yawn_start, self.yawn_counted = None, False
-        return ExtraFeatures(
-            yawns=len(self.yawns),
-            mar=mar,
-            yawn_valid=True,
-            yawn_event=event,
-            yawn_active_seconds=active_seconds,
-            yawn_reason="Mouth observation valid",
+        reason = (
+            str(frame.get("observation_reason") or "Mouth landmarks unavailable")
+            if not valid
+            else "Mouth observation unavailable"
         )
-
-    def _update_head_pose(self, frame: Mapping, timestamp: float, gap: bool) -> ExtraFeatures:
-        self.relative_pitch = None
-        valid = bool(frame.get("valid"))
-        if gap or not valid:
-            self.head_start = None
-        reference = self.config.head_pose_reference_degrees
+        return cues.update(timestamp, valid=valid, mar=mar, reason=reason), None
+    if cues.method == "perclos-head-pose":
+        reference = config.head_pose_reference_degrees
         if reference is None:
             raise ValueError("Replay requires a numeric head-pose reference")
         pitch = _finite(frame.get("pitch"))
-        if not valid or pitch is None:
-            return ExtraFeatures(
-                pose_reference_pitch=reference,
-                head_pose_reason=(
-                    str(frame.get("observation_reason") or "Face landmarks unavailable")
-                    if not valid
-                    else "Head pose unavailable"
-                ),
-            )
-        relative = (pitch + self.source_reference - reference + 180) % 360 - 180
-        self.relative_pitch = relative
-        head_seconds = 0.0
-        if relative >= self.config.head_down_degrees:
-            if self.head_start is None:
-                self.head_start = timestamp
-            head_seconds = timestamp - self.head_start
-        else:
-            self.head_start = None
-        return ExtraFeatures(
-            head_down_seconds=head_seconds,
-            head_down=head_seconds >= self.config.head_down_seconds - 1e-9,
-            head_pose_valid=True,
-            pose_reference_pitch=reference,
-            head_pose_reason="Head pose valid",
+        relative = None
+        if valid and pitch is not None:
+            relative = (pitch + source_reference - reference + 180) % 360 - 180
+        reason = (
+            str(frame.get("observation_reason") or "Face landmarks unavailable")
+            if not valid
+            else "Head pose unavailable"
         )
+        return (
+            cues.update(timestamp, valid=valid, relative_pitch=relative, reason=reason),
+            relative,
+        )
+    return cues.update(timestamp, valid=valid), None
 
 
 def _aggregate(methods: Mapping[str, Mapping]) -> dict:

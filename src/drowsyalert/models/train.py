@@ -1,7 +1,6 @@
 """Validation-selected EyeCNN training, reusable from local scripts and Colab."""
 
 import argparse
-import hashlib
 import json
 import random
 from pathlib import Path
@@ -17,16 +16,10 @@ from drowsyalert.models.eye_cnn import (
     CLASS_NAMES,
     EyeCNN,
     preprocess_eye,
+    resolve_device,
     save_checkpoint,
 )
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        while block := source.read(1024 * 1024):
-            digest.update(block)
-    return digest.hexdigest()
+from drowsyalert.utils.files import file_sha256
 
 
 def set_determinism(seed: int) -> None:
@@ -85,14 +78,6 @@ def measure(model, loader, device):
     }
 
 
-def _resolve_device(device: str) -> str:
-    if device == "auto":
-        return "cuda" if torch.cuda.is_available() else "cpu"
-    if device == "cuda" and not torch.cuda.is_available():
-        raise RuntimeError("CUDA was requested but is not available")
-    return device
-
-
 def train(
     manifest: Path,
     checkpoint: Path,
@@ -108,8 +93,8 @@ def train(
         raise ValueError("epochs, batch_size, patience, and learning_rate must be positive")
     set_determinism(seed)
     torch.set_num_threads(min(4, torch.get_num_threads()))
-    target = _resolve_device(device)
-    manifest_hash = _sha256(manifest)
+    target = resolve_device(device)
+    manifest_hash = file_sha256(manifest)
     train_data = EyeDataset(manifest, "train", True)
     validation_data = EyeDataset(manifest, "val")
     generator = torch.Generator().manual_seed(seed)
@@ -198,7 +183,7 @@ def train(
         "best_epoch": best_epoch,
         "best_validation_macro_f1": best_score,
         "epochs_completed": len(history),
-        "checkpoint_sha256": _sha256(checkpoint),
+        "checkpoint_sha256": file_sha256(checkpoint),
         "manifest_sha256": manifest_hash,
     }
 
