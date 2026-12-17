@@ -1,69 +1,17 @@
-﻿<h1 align="center">🚗💤 DrowsyAlert</h1>
+﻿# DrowsyAlert
 
-<p align="center">CNN-based Driver Drowsiness Detection Research Prototype</p>
-
-<p align="center"><a href="README.md">English</a> | <strong>Tiếng Việt</strong></p>
-
-<p align="center">
-  <a href="https://www.python.org/"><img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white"></a>
-  <a href="https://opencv.org/"><img alt="OpenCV" src="https://img.shields.io/badge/OpenCV-4.x-5C3EE8?logo=opencv&logoColor=white"></a>
-  <a href="https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker"><img alt="MediaPipe" src="https://img.shields.io/badge/MediaPipe-Face%20Landmarker-0097A7?logo=google&logoColor=white"></a>
-  <a href="https://pytorch.org/"><img alt="PyTorch optional" src="https://img.shields.io/badge/PyTorch-optional-EE4C2C?logo=pytorch&logoColor=white"></a>
-  <a href="https://numpy.org/"><img alt="NumPy" src="https://img.shields.io/badge/NumPy-1.26%2B-013243?logo=numpy&logoColor=white"></a>
-  <a href="https://pyyaml.org/"><img alt="PyYAML" src="https://img.shields.io/badge/PyYAML-6%2B-CC0000"></a>
-  <a href="https://docs.astral.sh/uv/"><img alt="uv" src="https://img.shields.io/badge/uv-package%20manager-DE5FE9"></a>
-  <a href="https://pytest.org/"><img alt="pytest" src="https://img.shields.io/badge/pytest-tests-0A9EDC?logo=pytest&logoColor=white"></a>
-  <a href="https://docs.astral.sh/ruff/"><img alt="Ruff" src="https://img.shields.io/badge/Ruff-linting-D7FF64?logo=ruff&logoColor=black"></a>
-</p>
+> Prototype nghiên cứu phát hiện dấu hiệu buồn ngủ tài xế dựa trên CNN
+> [English](README.md) | **Tiếng Việt**
 
 ## Giới thiệu
 
-DrowsyAlert là ứng dụng nghiên cứu nhận biết dấu hiệu buồn ngủ qua webcam hoặc video. Hệ thống theo dõi trạng thái mắt, tính PERCLOS theo thời gian và hỗ trợ so sánh với dấu hiệu ngáp hoặc tư thế đầu. Khi chạy trực tiếp, ứng dụng hiển thị trạng thái và có thể phát cảnh báo âm thanh.
+DrowsyAlert là công cụ nghiên cứu thử nghiệm phát hiện dấu hiệu buồn ngủ qua webcam cục bộ hoặc video có timestamp. Hệ thống theo dõi trạng thái mắt bằng EAR (mặc định) hoặc bộ phân loại EyeCNN tùy chọn, tính PERCLOS theo thời gian thực và thời lượng nhắm mắt kéo dài (giữ `UNKNOWN` khi mất quan sát), đồng thời hỗ trợ so sánh 3 phương pháp `perclos` (A), `perclos-yawn` (B) và `perclos-head-pose` (C).
 
-Đây là công cụ nghiên cứu tham khảo, không phải thiết bị an toàn được chứng nhận hay thiết bị chẩn đoán y tế. Ứng dụng không thay thế các biện pháp an toàn giao thông chính thức. Trên tập test CEW, CNN đạt Accuracy 0,907967 cho phân loại ảnh mắt; đây không phải kết quả phát hiện buồn ngủ trên video, bằng chứng an toàn đường bộ hay kết quả tổng quát hóa sang tài xế thực tế.
+Đây **không phải** thiết bị an toàn được chứng nhận hay công cụ chẩn đoán y tế. Trên tập test CEW (`728` ảnh), EyeCNN đạt Accuracy `0.907967` (`0.907904` macro F1) cho bài toán phân loại ảnh mắt tĩnh; kết quả này không phải độ chính xác phát hiện buồn ngủ trên video hay bằng chứng an toàn giao thông.
 
-## Chức năng
+## Cài đặt và chạy nhanh
 
-- Nhận hình từ webcam cục bộ hoặc đọc video có timestamp.
-- Phát hiện khuôn mặt và landmark; cắt vùng mắt.
-- Ước lượng trạng thái mắt bằng EAR (mặc định) hoặc CNN tùy chọn.
-- Tính PERCLOS có trọng số thời gian, theo dõi nhắm mắt kéo dài và giữ trạng thái không xác định khi mất quan sát.
-- Chọn một trong ba phương pháp: `perclos`, `perclos-yawn`, `perclos-head-pose`.
-- Hiển thị overlay, ghi log CSV tùy chọn, chạy headless với video.
-- Phát âm thanh cảnh báo trên Windows; video replay không phát âm thanh.
-
-Model Face Landmarker và checkpoint CNN không được lưu trong Git. EAR không cần checkpoint CNN. Chế độ CNN cần cài PyTorch và cung cấp checkpoint tương thích.
-
-## Trạng thái phát triển
-
-**Phase 1 — Foundation: hoàn thành (G1).** Nền tảng dự án, quy ước kiểm thử, quản lý cấu hình và ranh giới dữ liệu riêng tư đã được thiết lập.
-
-**Phase 2 — Landmark và PERCLOS baseline: hoàn thành (G2).** Pipeline webcam/video có timestamp; kiểm tra tính hợp lệ riêng cho khuôn mặt và từng mắt; trạng thái mắt `OPEN`/`CLOSED`/`UNKNOWN` từ EAR; PERCLOS theo thời gian có coverage/readiness và xử lý khoảng mất quan sát. Replay headless tái lập được và xuất metadata.
-
-**Phase 3 — CNN eye classification: hoàn thành (G3).** Dataset CEW được chuẩn bị theo split nhóm, CNN được chọn checkpoint bằng validation và đánh giá một lần trên tập test đã đóng băng. Trên 728 ảnh test, mô hình đạt Accuracy **0,907967** và macro F1 **0,907904**. G3 đã vượt qua 79 kiểm thử tự động; Ruff đạt.
-
-**Phase 4 — Real-time drowsiness alert: triển khai hoàn thành; nghiệm thu G4 đang chờ.** Đã tích hợp quyết định cảnh báo Method A, overlay trạng thái/lý do, điều khiển âm thanh có cooldown và mute, xử lý UNKNOWN, cùng luồng live và CLI. Bộ kiểm thử tự động có **112 passed** và Ruff đạt. Smoke test webcam đã đọc 5 khung hình CNN ở chế độ headless/mute; bước này chỉ xác nhận capture và metadata, chưa xác nhận hiển thị giao diện hoặc âm thanh. G4 cần người kiểm tra trực tiếp các chuyển trạng thái, phục hồi, thao tác dừng và cảnh báo âm thanh.
-
-**Phase 5 — Additional research features: nghiệm thu phần mềm G5 đạt.** Đã bổ sung sự kiện ngáp theo thời gian có kiểm tra tính hợp lệ, tín hiệu head pose tương đối, và tách riêng quyết định A/B/C để B chỉ dùng bằng chứng ngáp còn C chỉ dùng bằng chứng pose. Hồ sơ thí nghiệm có định danh, cấu hình, nguồn, model/dataset và provenance cho từng frame, xuất JSON/CSV và không lưu frame thô theo mặc định. **143 kiểm thử tự động** và Ruff đạt. Nghiệm thu webcam/loa trực tiếp vẫn là kiểm tra phần cứng riêng của G4 (T-018), không còn chặn hợp đồng ghi nhận thí nghiệm.
-
-**Phase 6 — Experimental evaluation: đang thực hiện.** Protocol v1.1, nguồn NITYMED và tập validation 12 clip đã được chuẩn bị; baseline A/B/C đã chạy nhưng coverage còn thấp. Giai đoạn này chưa đóng băng cấu hình và chưa công bố kết quả held-out. Công việc còn lại gồm kiểm tra manifest/chú thích, chọn cấu hình trên validation, review độc lập tập test, chạy pilot và cuối cùng mới đánh giá A/B/C trên held-out. Kết quả CEW chỉ phản ánh bài toán phân loại ảnh mắt, không phải độ chính xác phát hiện buồn ngủ trên video.
-
-## Công nghệ
-
-| Nhóm | Công nghệ | Vai trò |
-|---|---|---|
-| Ngôn ngữ | Python 3.12 | Ứng dụng và công cụ nghiên cứu |
-| Thị giác máy tính | OpenCV, MediaPipe | Đọc video, phát hiện landmark, xử lý vùng mắt |
-| Tính toán | NumPy, PyYAML | Tính toán mảng và cấu hình YAML |
-| CNN (tùy chọn) | PyTorch | Huấn luyện và suy luận phân loại mắt |
-| Chuẩn bị/đánh giá dữ liệu | Pillow, scikit-learn, Matplotlib | Gói `train` tùy chọn |
-| Công cụ phát triển | uv, pytest, Ruff | Quản lý môi trường, kiểm thử và lint |
-
-Các huy hiệu phía trên là liên kết tới trang chính thức của từng công nghệ. Dependency thực tế được khai báo trong [`pyproject.toml`](pyproject.toml); phiên bản Python được chọn tại [`.python-version`](.python-version).
-
-## Cài đặt và chạy
-
-Cần Python 3.12 và [uv](https://docs.astral.sh/uv/). Từ thư mục gốc dự án:
+Yêu cầu Python 3.12 (`>=3.12,<3.15`) và [uv](https://docs.astral.sh/uv/). Chạy từ thư mục gốc dự án:
 
 ```powershell
 uv sync
@@ -71,97 +19,63 @@ uv run drowsyalert --download-model
 uv run drowsyalert --camera 0 --eye-backend ear
 ```
 
-Lần đầu tải Face Landmarker cần kết nối mạng. Sau đó xử lý webcam dùng model cục bộ.
-
-### Chạy với CNN
+Chạy với CNN, video headless và chọn phương pháp:
 
 ```powershell
 uv sync --extra cnn
 uv run drowsyalert --camera 0 --eye-backend cnn --checkpoint models/checkpoints/eye_cnn.pt
+uv run drowsyalert --video path/to/video.mp4 --headless --method perclos-yawn --log outputs/logs/run.csv
 ```
 
-### Chạy video và chọn phương pháp
+- **Trạng thái live:** `NORMAL` (cửa sổ đủ dữ liệu, dưới ngưỡng), `ALERT` (nhắm mắt kéo dài hoặc vượt ngưỡng PERCLOS/tín hiệu phụ), `UNKNOWN` (mất mặt/mắt, dự đoán không chắc chắn, timestamp lỗi hoặc đang khởi động — không coi là `NORMAL`).
+- **Điều khiển:** Nhấn `Q` hoặc `Esc` để thoát; thêm `--mute` để tắt âm thanh Windows mà không ảnh hưởng quyết định.
+- **Cấu hình mặc định:** Xem [`configs/config.yaml`](configs/config.yaml) (giá trị khởi tạo chưa kiểm chứng thực tế) hoặc `uv run drowsyalert --help`.
 
-```powershell
-uv run drowsyalert --video path/to/video.mp4 --headless --log outputs/logs/run.csv
-uv run drowsyalert --camera 0 --method perclos
-uv run drowsyalert --camera 0 --method perclos-yawn
-uv run drowsyalert --camera 0 --method perclos-head-pose
-```
+## Huấn luyện và kiểm thử
 
-Cấu hình mặc định nằm ở [`configs/config.yaml`](configs/config.yaml). Các ngưỡng trong file là giá trị cấu hình ban đầu, chưa được xác nhận là ngưỡng an toàn cho tài xế. Xem `uv run drowsyalert --help` để biết các tùy chọn khác.
-
-### Trạng thái và điều khiển webcam
-
-- `NORMAL`: quan sát hợp lệ, cửa sổ PERCLOS đã sẵn sàng và chưa đạt ngưỡng cảnh báo.
-- `ALERT`: nhắm mắt liên tục đủ lâu hoặc PERCLOS đạt ngưỡng; lý do cụ thể hiển thị trên cửa sổ.
-- `UNKNOWN`: không thấy khuôn mặt/mắt, dự đoán không chắc chắn, dữ liệu thời gian không hợp lệ hoặc cửa sổ vẫn đang khởi động. `UNKNOWN` không được coi là `NORMAL`.
-- Nhấn `Q` hoặc `Esc` để dừng. Thêm `--mute` để tắt âm thanh mà không thay đổi quyết định.
-- Khung hình webcam được xử lý cục bộ và không được lưu bởi luồng demo. `--log` chỉ ghi số đo/trạng thái CSV, không ghi video.
-
-Overlay luôn hiển thị nguồn trạng thái mắt, trạng thái/lý do, PERCLOS/coverage, điều khiển dừng và thông báo đây là prototype nghiên cứu, không phải hệ thống an toàn được chứng nhận.
-
-## Chuẩn bị dữ liệu và huấn luyện CNN
-
-Kiểm tra nguồn, điều khoản sử dụng, nhãn và cấu trúc dataset trước khi huấn luyện. Dự án không tự động tải dataset. Tải thủ công bộ eye-patch CEW từ trang chính thức, tuân thủ điều khoản nghiên cứu/phi thương mại/không phân phối lại, rồi giải nén vào `data/raw/cew/`. Không đưa dataset hoặc dữ liệu cá nhân vào Git.
+Tải thủ công bộ ảnh CEW theo điều khoản nghiên cứu phi thương mại và giải nén vào `data/raw/cew/`. Xem [hướng dẫn huấn luyện](docs/vi/guides/training.md) để nắm đầy đủ quy trình và kiểm tra nguồn gốc dữ liệu.
 
 ```powershell
 uv sync --extra train
-uv run python scripts/download_dataset.py --archive C:\path\to\CEW-eye-patches.rar
 uv run python scripts/prepare_dataset.py --input data/raw/cew/dataset_B_Eye_Images --output data/processed --dataset-name CEW --source-url "https://parnec.nuaa.edu.cn/_upload/tpl/02/db/731/template731/pages/xtan/ClosedEyeDatabases.html" --group-strategy cew-paired-eyes --seed 42
 uv run python scripts/train_model.py --manifest data/processed/manifest.csv --checkpoint models/checkpoints/eye_cnn.pt --output outputs/results/eye_cnn-training
-```
-
-Nếu có metadata người/phiên, truyền thêm `--groups` với CSV gồm cột `source,group_id`. Nếu không có metadata này, cách nhóm nguồn và phát hiện ảnh trùng không đảm bảo tách độc lập theo người. Lệnh huấn luyện chỉ dùng train/validation và không đọc tập test. Xem [hướng dẫn huấn luyện](docs/guides/training.md) trước khi đánh giá cuối.
-
-## Kiểm thử
-
-```powershell
 uv run ruff check src scripts demo tests
-uv run pytest
+uv run python -m pytest -p no:cacheprovider -q
 ```
 
-Test tự động bao phủ một số trường hợp hình học, thời gian, cấu hình, dữ liệu và cảnh báo. Test đạt không chứng minh độ chính xác thực tế. Kiểm tra webcam và âm thanh cần thiết bị thật, nên ghi kết quả riêng.
+*(Trên Windows, dùng `uv run python -m pytest -p no:cacheprovider` nếu `uv run pytest` gặp lỗi trampoline.)*
 
-## Cấu trúc dự án
+## Trạng thái dự án
+
+| Phase | Mốc | Trạng thái | Bằng chứng chính / Điểm đang chờ |
+|---|---|---|---|
+| 1. Nền tảng | G1 | Hoàn thành | Cấu trúc repo, kiểm tra cấu hình và quy tắc Git riêng tư |
+| 2. Landmark & PERCLOS | G2 | Hoàn thành | Pipeline webcam/video theo timestamp, giữ `UNKNOWN`, replay headless |
+| 3. CNN phân loại mắt | G3 | Hoàn thành | Tập test CEW (`728` ảnh): **0.907967** Accuracy, **0.907904** macro F1 |
+| 4. Cảnh báo thời gian thực | G4 | Chờ phần cứng | Phần mềm và smoke test 5 frame tắt tiếng đạt; test webcam/loa thật (`T-018`) kẹt do hỏng camera laptop |
+| 5. Tính năng nghiên cứu | G5 | Hoàn thành | Tách biệt A/B/C (`perclos-yawn`, `perclos-head-pose`), xuất log JSON/CSV |
+| 6. Đánh giá trên video | G6 | Đang làm | Đã sweep `288` cấu hình -> [`configs/evaluation-v1.1.yaml`](configs/evaluation-v1.1.yaml) & pilot 12 clip; chờ chốt (`T-158`), review mù 26 clip test (`T-159`), kiểm tra manifest (`T-139`), chạy held-out (`T-149`) |
+| 7. Bàn giao & xuất bảng | G7 | Xong phần mềm | `242` test đạt, Ruff sạch, `export_report_tables.py` (`T-170`), truy vết (`T-166`); chờ đối soát sau G6, báo cáo và slide |
+
+## Cấu trúc và tài liệu
 
 ```text
-.
-├── configs/                 # Cấu hình chạy
-├── data/                    # Dataset cục bộ, không commit dữ liệu
-├── demo/                    # Entry point demo
-├── docs/                    # Mục lục tài liệu dự án
-│   ├── reference/           # Tài liệu nguồn của đề tài
-│   ├── project/             # Kiến trúc, quy ước và kiểm chứng
-│   ├── guides/              # Hướng dẫn vận hành và huấn luyện
-│   └── research/            # Dataset, protocol, metric và kết quả
-├── .specify/                # Constitution và cấu hình Spec Kit
-├── models/                  # Model tải về và checkpoint cục bộ
-├── outputs/                 # Kết quả, biểu đồ và log sinh tự động
-├── scripts/                 # Tải/chuẩn bị dữ liệu, huấn luyện
-├── src/drowsyalert/
-│   ├── detection/           # Khuôn mặt và landmark
-│   ├── features/            # Hình học, PERCLOS, ngáp, tư thế đầu
-│   ├── models/              # EAR/CNN, huấn luyện và dữ liệu
-│   ├── pipeline/            # Nguồn video, quyết định, cảnh báo
-│   └── utils/               # Cấu hình và overlay
-├── tests/                   # Kiểm thử tự động
-└── specs/                   # Đặc tả, plan và task breakdown cục bộ (đã loại khỏi Git)
+configs/                Cấu hình YAML chạy ứng dụng và đánh giá
+demo/                   Entry point demo (demo/app.py)
+docs/                   Thư mục tài liệu song ngữ (en/, vi/)
+scripts/                Script chuẩn bị dữ liệu, train, sweep, đánh giá, xuất bảng
+src/drowsyalert/        detection/, features/, models/, pipeline/, experiments/, utils/, assets/
+tests/                  Bộ kiểm thử tự động (26 file)
+data/, models/, outputs/, specs/   Dữ liệu, trọng số, kết quả và Spec Kit cục bộ (đã gitignore)
 ```
 
-## Tài liệu và quyền riêng tư
+Tra cứu hướng dẫn, kết quả nghiên cứu và hồ sơ xác minh tại [mục lục tài liệu](docs/README.md). Khung hình webcam được xử lý cục bộ và không lưu mặc định; thu thập video tình nguyện viên chỉ thực hiện khi có chấp thuận đạo đức và đồng thuận bằng văn bản.
 
-Tra cứu hướng dẫn, kết quả nghiên cứu, hồ sơ dự án và đặc tả tại [mục lục tài liệu](docs/README.md).
-
-Dữ liệu ở `data/`, model ở `models/` và kết quả ở `outputs/` được loại khỏi Git; chỉ README và `.gitkeep` được giữ. Webcam được xử lý cục bộ mặc định. Việc thu thập video tình nguyện viên cần có đồng ý và tuân thủ hướng dẫn của đơn vị phụ trách.
-
-## Nhóm phát triển
+## Nhóm thực hiện
 
 | Thành viên | Vai trò | Nhiệm vụ chính |
 |---|---|---|
-| Huỳnh Vĩnh Lợi | Trưởng nhóm | Định hướng nhóm và câu hỏi nghiên cứu; thống nhất mục tiêu, phạm vi, ưu tiên; phân công và theo dõi tiến độ; điều phối quyết định và rà soát kết quả theo yêu cầu đề tài. |
-| Cao Thanh Hùng | Thư ký | Ghi biên bản họp, quyết định và đầu việc; lưu trữ tài liệu, phiên bản báo cáo và hồ sơ hoạt động; nhắc cập nhật tiến độ và kết quả thảo luận. |
-| Phạm Nguyễn Phúc Khang | Developer | Quản lý repository và cấu hình dự án; triển khai, tích hợp và xây dựng pipeline/demo; duy trì cấu trúc mã nguồn và hướng dẫn chạy. |
-| Dương Công Khoa | Kiểm thử và phụ trách dữ liệu | Kiểm tra yêu cầu, lập và thực hiện kiểm thử, ghi nhận lỗi; theo dõi nguồn và giấy phép dataset, làm sạch/kiểm tra nhãn, chuẩn bị dữ liệu và split hạn chế leakage. |
-
-Các vai trò có thể kiêm nhiệm hoặc điều chỉnh theo khối lượng công việc. Người phụ trách dữ liệu cần ghi rõ nguồn, nhãn, cách tiền xử lý và cách chia tập; dữ liệu tình nguyện viên chỉ được thu thập khi có đồng ý và không đưa vào Git.
+| Huỳnh Vĩnh Lợi | Trưởng nhóm | Định hướng nghiên cứu, phạm vi, theo dõi tiến độ và rà soát đề tài |
+| Cao Thanh Hùng | Thư ký | Ghi biên bản, quyết định, quản lý tài liệu và nhật ký tiến độ |
+| Phạm Nguyễn Phúc Khang | Developer | Quản lý repo, tích hợp pipeline/demo, duy trì cấu hình chạy |
+| Dương Công Khoa | Kiểm thử & dữ liệu | Kiểm thử, ghi lỗi, quản lý nguồn/giấy phép dataset và chống split leakage |

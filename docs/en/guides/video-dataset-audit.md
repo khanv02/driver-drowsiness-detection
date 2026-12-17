@@ -1,10 +1,7 @@
 # Phase 6 Temporal-Video Dataset Audit
 
 **Audit date:** 2026-10-26
-
-**Status:** NITYMED HDTV720 acquired and integrity-audited. It is selected for local
-Phase 6 preparation, but temporal annotation, participant grouping, split assignment,
-and protocol approval remain required before final evaluation.
+**Audit status (2026-10-26):** NITYMED HDTV720 acquired and integrity-audited. Protocol v1.1 and the balanced 38-clip split (`12` reviewed validation clips, `26` pending held-out test clips) are now frozen under `T-126`; blind review of the 26 test clips (`T-159`) and final manifest validation (`T-139`) remain open before held-out evaluation.
 
 Phase 6 requires face videos with time-localized reference evidence. The CEW eye-image
 dataset used in Phase 3 cannot supply event onset/offset, alert latency, false alarms per

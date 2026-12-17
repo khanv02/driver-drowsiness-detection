@@ -1,8 +1,8 @@
 # DrowsyAlert Task Status (English)
 
-Status snapshot: 2026-12-05 - 158 complete, 19 open, 177 task IDs.
+Status snapshot: 2026-12-17 - 161 complete, 16 open, 177 task IDs.
 
-The canonical task definitions and acceptance criteria remain in [specs/001-drowsyalert/tasks.md](../../../specs/001-drowsyalert/tasks.md). This file is a status index, not a second source of task requirements. Refresh it from the canonical checklist when task status changes.
+The canonical task definitions and acceptance criteria remain in `specs/001-drowsyalert/tasks.md` (local, gitignored). This file is a status index, not a second source of task requirements. Refresh it from the canonical checklist when task status changes.
 
 ## Task checklist
 
@@ -160,7 +160,7 @@ The canonical task definitions and acceptance criteria remain in [specs/001-drow
 - [ ] **T-158**: open; details and acceptance criteria are in the canonical task list.
 - [ ] **T-159**: open; details and acceptance criteria are in the canonical task list.
 - [x] **T-160**: complete; details and acceptance criteria are in the canonical task list.
-- [ ] **T-148**: open; details and acceptance criteria are in the canonical task list.
+- [x] **T-148**: complete; validation pilot verification recorded in `docs/en/research/validation-evaluation-v1.1.md`.
 - [ ] **T-149**: open; details and acceptance criteria are in the canonical task list.
 - [x] **T-161**: complete; details and acceptance criteria are in the canonical task list.
 - [ ] **T-028**: open; details and acceptance criteria are in the canonical task list.
@@ -169,13 +169,13 @@ The canonical task definitions and acceptance criteria remain in [specs/001-drow
 - [x] **T-164**: complete; details and acceptance criteria are in the canonical task list.
 - [ ] **T-165**: open; details and acceptance criteria are in the canonical task list.
 - [ ] **T-029**: open; details and acceptance criteria are in the canonical task list.
-- [ ] **T-166**: open; details and acceptance criteria are in the canonical task list.
+- [x] **T-166**: complete; requirement-to-evidence traceability recorded in `docs/en/project/requirement-coverage.md`.
 - [ ] **T-167**: open; details and acceptance criteria are in the canonical task list.
 - [ ] **T-030**: open; details and acceptance criteria are in the canonical task list.
 - [ ] **T-168**: open; details and acceptance criteria are in the canonical task list.
 - [ ] **T-169**: open; details and acceptance criteria are in the canonical task list.
 - [ ] **T-031**: open; details and acceptance criteria are in the canonical task list.
-- [ ] **T-170**: open; details and acceptance criteria are in the canonical task list.
+- [x] **T-170**: complete; deterministic table exporter implemented in `src/drowsyalert/experiments/export.py` and `scripts/export_report_tables.py`.
 - [ ] **T-171**: open; details and acceptance criteria are in the canonical task list.
 - [x] **T-172**: complete; details and acceptance criteria are in the canonical task list.
 - [x] **T-173**: complete; details and acceptance criteria are in the canonical task list.
@@ -186,9 +186,9 @@ The canonical task definitions and acceptance criteria remain in [specs/001-drow
 
 ## Remaining work (short descriptions)
 
-- **T-018** - Verify the live webcam and audio alert manually.
-- **T-024 / T-139** - Complete and validate temporal annotations and the manifest.
-- **T-027 / T-158-T-159 / T-148 / T-149** - Select and freeze a validation configuration, independently review held-out clips, run the validation pilot, then execute the frozen A/B/C test comparison.
-- **T-165-T-171** - Final regression, requirement evidence, reproducible instructions, deterministic exports, and delivery evidence after G6.
-- **T-028-T-031** - Final regression, requirement evidence, reproducible instructions, and research delivery artifacts.
+- **T-018** - Verify the live webcam and audio alert manually (currently blocked by broken laptop webcam hardware).
+- **T-024 / T-139** - Validate the final held-out test temporal annotations and manifest (`12` validation clips complete; `26` test clips pending).
+- **T-027 / T-158 / T-159 / T-149** - Freeze the validation configuration (`configs/evaluation-v1.1.yaml` candidate ready), independently review held-out clips, then execute the frozen A/B/C test comparison.
+- **T-165 / T-167-T-169 / T-171** - Final post-G6 regression, traceability review, reproducible clean-environment doc check, and delivery export audit.
+- **T-028-T-031** - Final regression, requirement evidence, reproducible instructions, 35-45 page report, and presentation slides.
 - **Note:** T-022 is complete; its experiment record/export contract does not depend on physical webcam/audio acceptance.

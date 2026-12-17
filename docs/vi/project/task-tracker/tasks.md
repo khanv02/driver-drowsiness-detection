@@ -1,8 +1,8 @@
 # Trạng thái Task DrowsyAlert (Tiếng Việt)
 
-Ảnh chụp trạng thái: 2026-12-05 - 158 hoàn thành, 19 còn mở, 177 mã task.
+Ảnh chụp trạng thái: 2026-12-17 - 161 hoàn thành, 16 còn mở, 177 mã task.
 
-Định nghĩa và tiêu chí nghiệm thu chuẩn nằm trong [specs/001-drowsyalert/tasks.md](../../../specs/001-drowsyalert/tasks.md). File này là chỉ mục trạng thái, không thay thế task chuẩn. Cập nhật file này từ checklist chuẩn khi trạng thái task thay đổi.
+Định nghĩa và tiêu chí nghiệm thu chuẩn nằm trong `specs/001-drowsyalert/tasks.md` (cục bộ, đã gitignore). File này là chỉ mục trạng thái, không thay thế task chuẩn. Cập nhật file này từ checklist chuẩn khi trạng thái task thay đổi.
 
 ## Checklist task
 
@@ -160,7 +160,7 @@
 - [ ] **T-158**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
 - [ ] **T-159**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
 - [x] **T-160**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
-- [ ] **T-148**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
+- [x] **T-148**: hoàn thành; xác minh pilot trên validation đã ghi tại `docs/vi/research/validation-evaluation-v1.1.md`.
 - [ ] **T-149**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
 - [x] **T-161**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
 - [ ] **T-028**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
@@ -169,13 +169,13 @@
 - [x] **T-164**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
 - [ ] **T-165**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
 - [ ] **T-029**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
-- [ ] **T-166**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
+- [x] **T-166**: hoàn thành; ma trận truy vết yêu cầu được ghi tại `docs/vi/project/requirement-coverage.md`.
 - [ ] **T-167**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
 - [ ] **T-030**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
 - [ ] **T-168**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
 - [ ] **T-169**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
 - [ ] **T-031**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
-- [ ] **T-170**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
+- [x] **T-170**: hoàn thành; bộ xuất bảng tất định được triển khai trong `src/drowsyalert/experiments/export.py` và `scripts/export_report_tables.py`.
 - [ ] **T-171**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
 - [x] **T-172**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
 - [x] **T-173**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
@@ -186,9 +186,9 @@
 
 ## Công việc còn lại (tóm tắt)
 
-- **T-018** - Kiểm tra thủ công webcam trực tiếp và âm thanh cảnh báo.
-- **T-024 / T-139** - Hoàn tất và kiểm tra chú thích video cùng manifest thời gian.
-- **T-027 / T-158-T-159 / T-148 / T-149** - Chọn và đóng băng cấu hình validation, review độc lập clip held-out, chạy pilot validation, rồi chạy so sánh A/B/C trên test đã đóng băng.
-- **T-165-T-171** - Hồi quy cuối, bằng chứng truy vết yêu cầu, hướng dẫn tái lập, xuất kết quả tất định và bằng chứng bàn giao sau G6.
-- **T-028-T-031** - Hồi quy cuối, bằng chứng truy vết yêu cầu, hướng dẫn tái lập và tài liệu bàn giao nghiên cứu.
+- **T-018** - Kiểm tra thủ công webcam trực tiếp và âm thanh cảnh báo (hiện bị chặn do hỏng phần cứng webcam laptop).
+- **T-024 / T-139** - Kiểm tra chú thích video và manifest thời gian tập test held-out cuối (`12` clip validation đã xong; `26` clip test còn chờ).
+- **T-027 / T-158 / T-159 / T-149** - Đóng băng cấu hình validation (ứng viên `configs/evaluation-v1.1.yaml` đã sẵn sàng), review độc lập 26 clip held-out, rồi chạy so sánh A/B/C trên tập test đã đóng băng.
+- **T-165 / T-167-T-169 / T-171** - Hồi quy cuối sau G6, rà soát truy vết yêu cầu, kiểm tra hướng dẫn tái lập trên môi trường sạch và kiểm toán xuất bảng bàn giao.
+- **T-028-T-031** - Hồi quy cuối, bằng chứng truy vết yêu cầu, hướng dẫn tái lập, báo cáo 35-45 trang và slide thuyết trình.
 - **Ghi chú:** T-022 đã hoàn thành; hợp đồng ghi nhận/xuất kết quả không còn phụ thuộc nghiệm thu webcam/loa.

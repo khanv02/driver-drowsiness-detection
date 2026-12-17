@@ -24,10 +24,12 @@ repository-root/
 ├── data/                         # local raw, processed and consented data
 ├── models/                       # local pretrained assets and trained checkpoints
 ├── outputs/                      # generated results, figures and logs
-├── docs/                         # project documentation index
-│   ├── project/                  # architecture, conventions and verification
-│   ├── guides/                   # operational and training guides
-│   └── research/                 # datasets, protocols, metrics and results
+├── docs/                         # bilingual documentation index (en/, vi/)
+│   ├── en/                       # English documentation tree
+│   │   ├── project/              # architecture, conventions and verification
+│   │   ├── guides/               # operational and training guides
+│   │   └── research/             # datasets, protocols, metrics and results
+│   └── vi/                       # Vietnamese documentation tree & Project 12 brief
 └── specs/                        # local specification, plan and tasks (ignored by Git)
 ```
 
@@ -44,8 +46,9 @@ repository-root/
 | `features/temporal.py`, `features/extra.py` | Track time-weighted closure, PERCLOS, yawns and pose cues | Types, geometry and configuration |
 | `pipeline/decision.py` | Convert temporal evidence into a status and reason | Feature records and config |
 | `pipeline/alerts.py`, `utils/overlay.py` | Audio/display side effects | Decision and observation records |
+| `utils/config.py`, `utils/files.py` | Config validation and shared JSON/SHA-256 file helpers | PyYAML, stdlib |
 | `pipeline/realtime.py` | Compose input, vision, features, decision and presentation | The modules above |
-| `experiments/` | Run methods on specified data and write comparable records | Reusable detection/feature/decision modules; no UI/audio dependency |
+| `experiments/` | Run methods on specified data, replay sweeps, and export tables (`export.py`) | Reusable detection/feature/decision modules; no UI/audio dependency |
 | `scripts/` | Provide thin command wrappers for preparation/training/manual work | Installed `drowsyalert` package |
 
 Algorithm modules should not open cameras, draw overlays or play sound. Presentation and experiment execution consume the same typed outputs so decisions can be tested without a webcam.

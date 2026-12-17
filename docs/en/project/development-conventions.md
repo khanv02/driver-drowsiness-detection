@@ -19,9 +19,9 @@ This document defines the Phase 1 conventions for configuration, tests, local da
 | Timestamp temporal behavior and decisions | `tests/test_temporal.py` | Irregular timestamps, gaps, coverage, closure duration, thresholds, unknown state |
 | CNN data and inference boundaries | `tests/test_cnn_dataset.py` plus focused files added by Phase 3 | Label mapping, splits, preprocessing, checkpoint compatibility, uncertainty |
 | Source and pipeline integration | `tests/test_source.py`, `tests/test_pipeline.py` when added | Camera/video abstraction, EOF/failure, timestamps, repeatable replay |
-| Experiment measures | `tests/test_metrics.py` when added | Event matching, false alarms, misses, coverage, latency |
+| Experiment measures and export | `tests/test_experiment_metrics.py`, `tests/test_result_export.py` | Event matching, false alarms, misses, coverage, latency, table export |
 
-Core behavior tests must include normal, boundary, and invalid inputs. Hardware-dependent webcam/audio checks are recorded separately in `docs/project/verification.md`; a skipped manual check is never reported as passed. Training runs and held-out research evaluation are not part of the fast unit-test path.
+Core behavior tests must include normal, boundary, and invalid inputs. Hardware-dependent webcam/audio checks are recorded separately in [verification.md](verification.md); a skipped manual check is never reported as passed. Training runs and held-out research evaluation are not part of the fast unit-test path.
 
 ## Data, models, and outputs
 
@@ -37,7 +37,7 @@ The root `.gitignore` excludes local environments, credentials, raw/processed/vo
 
 - Decompose each parent work package into small leaf tasks before implementation.
 - A leaf task identifies its parent, dependencies, affected paths, verification, and recovery branch.
-- After the dirty starting worktree is reviewed and checkpointed, create `feature/001-drowsyalert`, then use `task/T-###-slug` branches for leaf tasks.
+- Historical phase branches (`feature/001-drowsyalert`, `task/T-###-slug`, `phase/*`) have been merged into `main`; use short-lived branches off `main` for new task work.
 - Review the focused diff and verification evidence before merging a task branch.
 - Recover by abandoning an unmerged task branch or reverting its commit. Do not rewrite shared history or use destructive resets as routine recovery.
 

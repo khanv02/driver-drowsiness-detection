@@ -1,11 +1,11 @@
 # Guides (English)
 
-English guide index. Source files currently remain in [`../../guides/`](../../guides/).
+Operational, training, and research workflow guides for DrowsyAlert:
 
-- [Training](../../guides/training.md)
-- [Evaluation execution](../../guides/evaluation-execution.md)
-- [Annotation review](../../guides/annotation-review.md)
-- [Video dataset audit](../../guides/video-dataset-audit.md)
-- [Audio policy](../../guides/audio-policy.md)
-- [Decision policy](../../guides/decision-policy.md)
-- [Additional features](../../guides/additional-features.md)
+- [EyeCNN training](training.md)
+- [Controlled A/B/C evaluation](evaluation-execution.md)
+- [Independent annotation review](annotation-review.md)
+- [Temporal video dataset audit](video-dataset-audit.md)
+- [Audio warning policy](audio-policy.md)
+- [Method A decision policy](decision-policy.md)
+- [Additional research features](additional-features.md)

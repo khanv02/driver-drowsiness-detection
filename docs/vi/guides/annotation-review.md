@@ -1,6 +1,6 @@
-# Review chú thích độc lập NITYMED
+# Quy trình review chú thích độc lập NITYMED
 
-Quy trình này ghi khoảng thời gian sự kiện quan sát được theo thời gian media. Không dùng dự đoán DrowsyAlert, EAR, PERCLOS, MAR hay kết quả head-pose làm nhãn tham chiếu. Worklist, bản nháp, chú thích cuối và video phải nằm dưới `data/` bị Git bỏ qua.
+Quy trình này ghi lại các khoảng thời gian sự kiện quan sát được theo media time của video. Không sử dụng dự đoán của DrowsyAlert, EAR, PERCLOS, MAR hay head pose làm nhãn tham chiếu. Worklist, bản nháp, file chú thích cuối và video đều nằm dưới thư mục `data/` được `.gitignore` bỏ qua.
 
 ## 1. Khởi tạo worklist
 
@@ -10,9 +10,16 @@ uv run python scripts/annotate_video_events.py init `
   --worklist data/processed/nitymed/annotation-worklist.csv
 ```
 
-Các dòng mới bắt đầu với `subject_group=unknown`, `session_group=unknown`, `split=unassigned`, điều kiện `unknown` và `review_status=pending`. Không suy đoán danh tính người tham gia từ tên tệp, thư mục giới tính hoặc ghép mặt tự động. Dùng ánh xạ do nhà cung cấp cấp hoặc ánh xạ dự án được review độc lập. Gán validation/test ở cấp nhóm người tham gia trước khi xuất cuối; một người/phiên không được xuất hiện ở cả hai split.
+Các dòng được tạo ra mặc định có giá trị:
 
-## 2. Review clip
+- `subject_group=unknown` và `session_group=unknown`;
+- `split=unassigned`;
+- các trường điều kiện đều là `unknown`;
+- `review_status=pending`.
+
+Không suy đoán danh tính người tham gia từ tên file, thư mục giới tính hay nhận diện khuôn mặt tự động. Dùng ánh xạ do nguồn cung cấp hoặc ánh xạ được dự án review độc lập. Phân chia validation/test theo nhóm người tham gia (nếu có) trước khi xuất chính thức; một người hoặc phiên không bao giờ xuất hiện ở cả hai split.
+
+## 2. Review một clip
 
 ```powershell
 uv run python scripts/annotate_video_events.py review `
@@ -22,11 +29,18 @@ uv run python scripts/annotate_video_events.py review `
   --clip-id P1042748_720
 ```
 
-Cửa sổ review mở ở trạng thái tạm dừng; nhấn `Space` để chạy theo FPS thực của video. `Space` tạm dừng/tiếp tục; `A`/`D` tua một giây; phím `1`–`5` bắt đầu loại sự kiện đang chọn, nhấn lại để kết thúc, đổi phím để bắt đầu loại mới tại thời điểm hiện tại; `U` xóa sự kiện gần nhất của clip; `Q` lưu và thoát. Khoảng sự kiện chưa kết thúc không được lưu.
+Phím điều khiển trong cửa sổ review:
 
-Thư mục nhóm chỉ gợi ý hành vi cần xem, không phải nhãn onset/offset. Tuân theo hướng dẫn nhãn sự kiện đã khóa. Nên có reviewer thứ hai và phân xử; nếu chỉ có một người, dùng `single_reviewer` và công khai giới hạn.
+- Frame đầu tiên mở ở trạng thái tạm dừng; nhấn `Space` khi sẵn sàng. Video phát đúng theo FPS gốc thay vì chạy tối đa tốc độ máy.
+- `Space`: tạm dừng / phát tiếp.
+- `A` / `D`: tua lùi / tiến 1 giây.
+- `1`–`5`: nhấn lần đầu để bắt đầu loại sự kiện hiển thị; nhấn lại cùng phím để đóng khoảng sự kiện. Đổi sang phím khác sẽ đóng khoảng cũ và bắt đầu sự kiện mới tại thời điểm hiện tại.
+- `U`: xóa sự kiện vừa ghi gần nhất của clip đó.
+- `Q`: lưu và thoát. Khoảng sự kiện chưa đóng sẽ không được lưu.
 
-Có thể thêm khoảng thời gian đã xác định từ player được phép:
+Thư mục phân loại giúp định hướng hành vi cần xem xét, nhưng tự thân thư mục không phải nhãn bắt đầu/kết thúc. Người review phải tuân thủ hướng dẫn nhãn sự kiện đã đóng băng. Nên có người review thứ hai và đối soát; nếu chỉ có một người review, ghi rõ `single_reviewer` và công bố hạn chế này.
+
+Nếu đã xác định mốc thời gian chính xác bằng trình phát hợp lệ khác, có thể thêm khoảng sự kiện trực tiếp không cần mở cửa sổ GUI:
 
 ```powershell
 uv run python scripts/annotate_video_events.py add `
@@ -35,9 +49,9 @@ uv run python scripts/annotate_video_events.py add `
   --clip-id P1042748_720 --start 4.2 --end 6.1 --label yawn
 ```
 
-## 3. Hoàn thiện metadata và xuất
+## 3. Hoàn thiện metadata và xuất manifest
 
-Chỉ sửa bản worklist bị ignore. Trước khi đặt `review_status=reviewed`, xác nhận nhóm người/phiên, split và thẻ điều kiện. Xuất cuối từ chối review đang chờ, split chưa gán, sự kiện ngoài thời lượng, nguồn nhãn vòng tròn và rò rỉ split.
+Chỉ chỉnh sửa bản worklist trong vùng bị Git bỏ qua. Trước khi đổi `review_status=reviewed`, xác nhận lại nhóm người/phiên, `split` và nhãn điều kiện. Lệnh xuất cuối sẽ từ chối các dòng `pending`, split `unassigned`, mốc thời gian vượt giới hạn clip, nguồn nhãn vòng lặp theo detector và rò rỉ split.
 
 ```powershell
 uv run python scripts/annotate_video_events.py export `
@@ -49,4 +63,4 @@ uv run python scripts/annotate_video_events.py export `
   --confidence not_provided
 ```
 
-Không chấm held-out cuối chỉ vì xuất thành công. Phê duyệt protocol, kiểm toán split, review nhãn và hash manifest cũng phải được khóa theo T-126/T-139.
+Không chạy chấm điểm held-out chỉ vì lệnh xuất thành công. Protocol được duyệt, kiểm toán split, review nhãn và hash manifest cũng phải được chốt trước theo `T-126` / `T-139`.

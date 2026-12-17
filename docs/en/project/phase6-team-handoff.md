@@ -7,18 +7,17 @@ experimental evaluation work. It does not replace the frozen protocol in
 ## Current status
 
 Phase 6 is not complete. The protocol, NITYMED audit, deterministic 38-clip split,
-annotation tooling, metrics, batch runner, all 12 validation annotations, and the first
-36-run A/B/C validation baseline are complete. The baseline exposed an unsuitable
-30-second warm-up and is not a final result.
+annotation tooling, metrics, batch runner, all 12 validation annotations, the first
+36-run A/B/C validation baseline, the 288-candidate validation replay sweep (`T-157`),
+candidate config [`configs/evaluation-v1.1.yaml`](../../../configs/evaluation-v1.1.yaml),
+and deterministic validation pilot verification (`T-148`) are complete.
 
 The remaining dependency order is:
 
-1. T-139/T-024: validate the annotation manifest, split, condition tags, and hashes;
-2. T-157: replay stored validation observations over a bounded configuration search;
-3. T-158: select and freeze one validation configuration;
-4. T-159: independently review the 26 held-out test clips without viewing model output;
-5. T-148: run the non-claim validation pilot after annotation/evaluator readiness;
-6. T-149/T-027: run held-out A/B/C once and publish the audited comparison.
+1. T-158: owner review and freeze of one validation configuration (`configs/evaluation-v1.1.yaml`);
+2. T-159: independent blind review of the 26 held-out test clips without viewing model output;
+3. T-139/T-024: validate the final test annotation manifest, split, condition tags, and hashes;
+4. T-149/T-027: run held-out A/B/C once and publish the audited comparison.
 
 Only the selected 26 test clips require further review, not all 126 NITYMED videos.
 Every selected clip must be reviewed even when it contains no qualifying event. Keeping
@@ -38,7 +37,7 @@ private channel:
 
 Do not upload any of those artifacts to GitHub. Confirm that the split identity is
 `2e4e0ea7eb2e529ea2db2f692444768a4de91023d9ce29829bcbdab911cbd047`
-and use the `phase/6-experimental-evaluation` branch. If the identities or membership do
+and work from a clean branch off `main`. If the identities or membership do
 not match [`evaluation-split-v1.1.md`](../research/evaluation-split-v1.1.md), stop and contact the
 maintainer instead of generating a replacement split.
 

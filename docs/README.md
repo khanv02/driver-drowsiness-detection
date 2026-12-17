@@ -1,8 +1,8 @@
-# DrowsyAlert documentation
+# DrowsyAlert Documentation
 
-Which language would you like to read?
+Choose a language:
 
 - [English](en/README.md)
-- [Vietnamese](vi/README.md)
+- [Tiếng Việt](vi/README.md)
 
-The authoritative feature specification, plan, and task checklist remain in [`specs/001-drowsyalert/`](../specs/001-drowsyalert/). The English checklist is the source of truth for task status and acceptance criteria.
+The local feature specification, plan, and canonical task checklist reside in `specs/001-drowsyalert/` (local, gitignored). For tracked status in Git, see [English Task Status](en/project/task-tracker/tasks.md) and [Vietnamese Task Status](vi/project/task-tracker/tasks.md).

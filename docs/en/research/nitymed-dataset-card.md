@@ -82,8 +82,7 @@ The command refuses to replace an existing manifest unless `--overwrite` is supp
   annotate observable events independently of DrowsyAlert predictions.
 - Glasses, lighting, and head-movement tags are not supplied per event and remain
   `unknown` unless independently reviewed.
-- All clips remain `split=unassigned` until grouping is resolved. Held-out test scoring
-  is prohibited before the split and protocol are frozen.
+- All 126 raw clips start `split=unassigned`; Protocol v1.1 locks a balanced 38-clip subset (`12` reviewed validation clips and `26` pending held-out test clips). Held-out test scoring remains prohibited until validation freeze (`T-158`), blind test review (`T-159`), and manifest validation (`T-139`) complete.
 
 Accordingly, this corpus is ready for tooling and annotation work, but not yet for final
 A/B/C research claims.

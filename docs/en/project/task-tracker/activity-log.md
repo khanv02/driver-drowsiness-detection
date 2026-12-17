@@ -3,6 +3,27 @@
 This is a project-documentation log of reviewed artifacts and repository changes. It is
 not a personal browsing history or a record of activity outside this repository.
 
+## 2026-12-17 - Phase 6 validation sweep, Phase 7 prep, cleanup, and bilingual doc sync
+
+**Reviewed**
+
+- `configs/evaluation-v1.1.yaml`, `src/drowsyalert/experiments/export.py`, `scripts/export_report_tables.py`
+- `docs/en/research/validation-evaluation-v1.1.md`, `docs/en/project/requirement-coverage.md`, and all `README`/`docs/` EN/VI pairs
+
+**Changes recorded**
+
+- Completed the 288-candidate validation replay sweep (`T-157`/`T-158` candidate `configs/evaluation-v1.1.yaml`, `cfg-fdfceb765c2df9b0`) and deterministic validation pilot verification (`T-148`: `coverage=0.8602`, `sys_acc=0.4714` A/C and `0.4555` B, `latency=1.608 s`).
+- Added deterministic report table exporters (`T-170`: `experiments/export.py`, `scripts/export_report_tables.py`, `tests/test_result_export.py`) and bilingual requirement-to-evidence traceability (`T-166`: `requirement-coverage.md`).
+- Cleaned unused repository files (`LICENSE`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`, `requirements.txt`, `notebooks/`, `demo/assets/`, `docs/en/reference/`, `docs/*/archive/`), added `/specs/` to `.gitignore`, deleted redundant VI task duplicates, and synchronized all EN/VI docs and concise `README.md`/`README.vi.md` guides.
+- Refreshed English/Vietnamese task indexes to `177` task IDs, `161` complete, and `16` open (`T-148`, `T-166`, `T-170` marked complete; `T-158` freeze, `T-159`, final `T-139`, `T-149`, `T-018` webcam hardware, and `T-031` report/slides remain open).
+
+**Verification status**
+
+- `uv run ruff check src scripts demo tests` passed (`All checks passed!`).
+- `.venv\Scripts\python.exe -m pytest -p no:cacheprovider -q` passed `242` tests across `26` files before the final docs-only sync.
+- Attempted live camera `0` GUI check (`T-018`), which exited cleanly (`frames: 7504`, `play_count: 0`) because the laptop webcam hardware is broken; `T-018` stays open/blocked on hardware.
+- No held-out NITYMED test clips were scored or inspected.
+
 ## 2026-12-05 - Non-behavioral refactor consolidation
 
 **Reviewed**
@@ -77,8 +98,8 @@ not a personal browsing history or a record of activity outside this repository.
 
 - `.specify/memory/constitution.md`
 - `specs/001-drowsyalert/spec.md`, `plan.md`, `tasks.md`, and `decisions.md`
-- `docs/research/evaluation-protocol.md` and `docs/research/validation-evaluation-v1.1.md`
-- `docs/project/verification.md`, `docs/project/phase6-team-handoff.md`, both dataset cards, and `README.md`
+- `docs/en/research/evaluation-protocol.md` and `docs/en/research/validation-evaluation-v1.1.md`
+- `docs/en/project/verification.md`, `docs/en/project/phase6-team-handoff.md`, both dataset cards, and `README.md`
 - Current Git branch and working-tree status
 
 **Changes recorded**

@@ -1,7 +1,7 @@
 # Method A decision policy
 
-Phase 4 Method A combines immediate sustained-closure evidence with a ready PERCLOS window.
-Method B/C cue fusion remains deferred to Phase 5 T-021.
+Method A combines immediate sustained-closure evidence with a ready PERCLOS window.
+Auxiliary cue fusion for Methods B and C builds on this baseline and is documented in [additional-features.md](additional-features.md).
 
 ## Decision precedence
 

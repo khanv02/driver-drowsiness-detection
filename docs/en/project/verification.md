@@ -219,7 +219,7 @@ pass: the downloaded face model, trained checkpoint, CEW data, and result artifa
 |---|---|---|
 | Yawn evidence | MAR shape/finite/width validation; exact ratio and duration boundaries; one event per continuous opening; closure, gap, invalid-observation and rolling-expiry behavior | Passed |
 | Head-pose evidence | PnP input validation; positive-pitch convention; fixed and first-valid reference records; exact angle/duration boundaries; invalid-pose and gap resets | Passed |
-| Method isolation | A ignores auxiliary cues; B consumes only valid yaw evidence; C consumes only valid pose evidence; shared PERCLOS settings have equal serialized values | Passed |
+| Method isolation | A ignores auxiliary cues; B consumes only valid yawn evidence; C consumes only valid pose evidence; shared PERCLOS settings have equal serialized values | Passed |
 | Unknown handling | A required-but-unavailable Method B/C cue in the combined-PERCLOS band produces `UNKNOWN`, never unsupported normality | Passed |
 | Experiment records | Versioned/deterministic identities, config hash, JSON round-trip, stable CSV fields, completion/error states, and overwrite refusal | Passed |
 | Privacy/provenance | Raw-frame fields are rejected; video identity defaults to content hash; missing dataset/split/code IDs are explicit; private/generated paths remain ignored | Passed |
@@ -274,7 +274,7 @@ Completed preparatory evidence:
 - Candidate temporal-video sources and current local inventory were audited without
   downloading or claiming a dataset.
 - Evaluation Protocol `drowsyalert-video-eval-v1.1` freezes A/B/C controls, independent
-  microsleep reference labels, secondary yaw reporting, subject/session separation,
+  microsleep reference labels, secondary yawn reporting, subject/session separation,
   -1/+2-second matching, latency, false alarms, unknown coverage, 1-second system
   Accuracy, conditions, privacy, validation-only selection, and no volunteer collection.
 - A strict annotation CSV loader validates finite media bounds, final adjudication,
@@ -396,3 +396,15 @@ Observed results:
 T-028 remains open. Final regression evidence still depends on G6, and the separate
 T-018/G4 visible webcam and audible-speaker acceptance remains a declared manual hardware
 check. No held-out video result, deployment, or hardware success is claimed here.
+
+## Current Verification Snapshot (Post-Refactor & Phase 6 Validation Prep)
+
+**Date:** 2026-12-17
+**Branch:** `main`
+**Scope:** `T-172`–`T-177`, `T-157`/`T-158` candidate sweep, `T-148`, `T-166`, `T-170`, `T-018` hardware attempt
+
+- **Automated tests (`.venv\Scripts\python.exe -m pytest -p no:cacheprovider -q`):** `242 passed` across `26` test files, including `test_result_export.py` and `test_experiment_replay.py`.
+- **Lint (`uv run ruff check src scripts demo tests`):** `All checks passed!`.
+- **Validation sweep & pilot (`T-157`, `T-148`):** Replayed `288` validation configurations (`configs/evaluation-v1.1.yaml`, `cfg-fdfceb765c2df9b0`) and verified identical pilot metrics across A/B/C (`coverage=0.8602`, primary accuracy `0.4714` A/C and `0.4555` B, `1.608 s` mean detected latency on `5/19` matched events). Pending owner freeze (`T-158`).
+- **Physical webcam & speaker check (`T-018`):** Live camera `0` session ran and exited cleanly (`frames: 7504`, `play_count: 0`), but interactive visual/audio acceptance could not be completed because the laptop webcam hardware is broken (`T-018` remains open/blocked on hardware).
+- **Held-out video gate (`G6`):** The `26` held-out NITYMED test clips remain `pending` human blind review (`T-159`) and were not run or inspected.

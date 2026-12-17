@@ -1,52 +1,17 @@
-<h1 align="center">🚗💤 DrowsyAlert</h1>
+# DrowsyAlert
 
-<p align="center">CNN-based Driver Drowsiness Detection Research Prototype</p>
-
-<p align="center"><a href="README.vi.md">Tiếng Việt</a> | <strong>English</strong></p>
+> CNN-based Driver Drowsiness Detection Research Prototype
+> **English** | [Tiếng Việt](README.vi.md)
 
 ## Overview
 
-DrowsyAlert is a research application for exploring signs of driver drowsiness from a local webcam or video. It tracks eye state, estimates time-weighted PERCLOS, and supports comparison with yawning or head-pose cues. In live mode, it displays status and can play an audible alert.
+DrowsyAlert is a research prototype for exploring signs of driver drowsiness from a local webcam or timestamped video. It tracks eye state via EAR (default) or an optional EyeCNN classifier, computes time-weighted PERCLOS and prolonged closure while preserving `UNKNOWN` when observation is lost, and supports method comparison across `perclos` (A), `perclos-yawn` (B), and `perclos-head-pose` (C).
 
-This is a research prototype, not a certified safety device or medical diagnostic tool, and it does not replace official road-safety measures. On the CEW test set, the CNN achieved 0.907967 accuracy for eye-image classification. This is not video-based drowsiness detection performance, evidence of road safety, or proof of generalization to real drivers.
+This is **not** a certified safety device or medical diagnostic tool. On the held-out CEW eye-patch test set (`728` images), EyeCNN achieved `0.907967` Accuracy (`0.907904` macro F1) for static eye-image classification only; that score is not video-based drowsiness performance or evidence of road safety.
 
-## Features
+## Quickstart
 
-- Capture from a local webcam or read timestamped video.
-- Detect faces and landmarks, then crop eye regions.
-- Estimate eye state with EAR (default) or an optional CNN.
-- Compute time-weighted PERCLOS, track prolonged eye closure, and preserve `UNKNOWN` when observation is lost.
-- Select `perclos`, `perclos-yawn`, or `perclos-head-pose`.
-- Display overlays, optionally write CSV logs, and run video headlessly.
-- Play alerts on Windows; video replay does not play audio.
-
-Face Landmarker assets and CNN checkpoints are not stored in Git. EAR does not require a CNN checkpoint. CNN mode requires PyTorch and a compatible checkpoint.
-
-## Development status
-
-- **Phase 1 — Foundation:** complete (G1).
-- **Phase 2 — Landmarks and PERCLOS baseline:** complete (G2), including timestamped webcam/video processing, per-eye validity, `OPEN`/`CLOSED`/`UNKNOWN` EAR states, coverage/readiness, and reproducible headless replay.
-- **Phase 3 — CNN eye classification:** complete (G3). The model was selected using validation and evaluated once on the frozen test set: 728 images, accuracy **0.907967**, macro F1 **0.907904**.
-- **Phase 4 — Real-time alert:** implementation complete; G4 acceptance is pending direct hardware review. Automated checks reported 112 passed and Ruff passed. A five-frame headless/muted CNN webcam smoke check confirmed capture and metadata only, not the GUI or sound. Direct review must cover state transitions, recovery, stop controls, and audio.
-- **Phase 5 — Additional research features:** software acceptance passed (G5). Includes timed yawning events, relative head pose, isolated A/B/C decision evidence, and experiment records with configuration, source, model/dataset provenance, JSON/CSV export, and no raw-frame storage by default. Automated checks reported 143 passed and Ruff passed. Live webcam/speaker acceptance remains a separate hardware check for G4 (T-018).
-- **Phase 6 — Experimental evaluation:** in progress. Protocol v1.1, NITYMED source material, and a 12-clip validation set are prepared. Baseline A/B/C runs have low coverage. Configuration is not frozen and no held-out result has been published. Remaining work includes manifest/annotation review, validation-based selection, independent test-set review, a pilot, and final held-out A/B/C evaluation. CEW results measure eye-image classification only.
-
-## Technology
-
-| Area | Technology | Purpose |
-|---|---|---|
-| Language | Python 3.12 | Application and research tools |
-| Computer vision | OpenCV, MediaPipe | Video input, landmarks, eye processing |
-| Computation | NumPy, PyYAML | Array operations and YAML configuration |
-| Optional CNN | PyTorch | Train and run eye classification |
-| Data preparation/evaluation | Pillow, scikit-learn, Matplotlib | Optional `train` extra |
-| Development | uv, pytest, Ruff | Environment, tests, and linting |
-
-Dependencies are declared in [`pyproject.toml`](pyproject.toml); the Python version is selected in [`.python-version`](.python-version).
-
-## Install and run
-
-Requires Python 3.12 and [uv](https://docs.astral.sh/uv/). Run from the repository root:
+Requires Python 3.12 (`>=3.12,<3.15`) and [uv](https://docs.astral.sh/uv/). Run from the repository root:
 
 ```powershell
 uv sync
@@ -54,86 +19,63 @@ uv run drowsyalert --download-model
 uv run drowsyalert --camera 0 --eye-backend ear
 ```
 
-The first Face Landmarker download requires network access. Webcam processing then uses the local model.
-
-### Run with the CNN
+Optional CNN mode, video replay, and method selection:
 
 ```powershell
 uv sync --extra cnn
 uv run drowsyalert --camera 0 --eye-backend cnn --checkpoint models/checkpoints/eye_cnn.pt
+uv run drowsyalert --video path/to/video.mp4 --headless --method perclos-yawn --log outputs/logs/run.csv
 ```
 
-### Process video and choose a method
+- **Live states:** `NORMAL` (ready window, below threshold), `ALERT` (sustained closure or PERCLOS/cue rule met), `UNKNOWN` (missing face/eyes, uncertain prediction, bad timestamps, or warm-up — never treated as `NORMAL`).
+- **Controls:** Press `Q` or `Esc` to exit; add `--mute` to disable Windows audio without altering decisions.
+- **Defaults:** See [`configs/config.yaml`](configs/config.yaml) (unvalidated starting defaults) or `uv run drowsyalert --help`.
 
-```powershell
-uv run drowsyalert --video path/to/video.mp4 --headless --log outputs/logs/run.csv
-uv run drowsyalert --camera 0 --method perclos
-uv run drowsyalert --camera 0 --method perclos-yawn
-uv run drowsyalert --camera 0 --method perclos-head-pose
-```
+## Training & Checks
 
-Default settings are in [`configs/config.yaml`](configs/config.yaml). Its thresholds are initial configuration values and have not been validated as driver-safety thresholds. Run `uv run drowsyalert --help` for other options.
-
-### Live states and controls
-
-- `NORMAL`: valid observation, the PERCLOS window is ready, and no alert threshold has been reached.
-- `ALERT`: eyes have remained closed long enough or PERCLOS reached its threshold; the reason is shown in the window.
-- `UNKNOWN`: face/eyes are missing, prediction is uncertain, timestamps are invalid, or the window is warming up. `UNKNOWN` is not treated as `NORMAL`.
-- Press `Q` or `Esc` to stop. Use `--mute` to silence audio without changing decisions.
-- Webcam frames are processed locally and are not saved by the demo. `--log` writes measurement/status CSV only, not video.
-
-The overlay shows eye-state source, status/reason, PERCLOS/coverage, stop controls, and the research-prototype notice.
-
-## Prepare data and train the CNN
-
-Check dataset provenance, terms, labels, and structure before training. The project does not download datasets automatically. Manually obtain the CEW eye-patch dataset from its [official page](https://parnec.nuaa.edu.cn/_upload/tpl/02/db/731/template731/pages/xtan/ClosedEyeDatabases.html), follow its research/non-commercial/no-redistribution terms, and extract it under `data/raw/cew/`. Do not commit datasets or personal data.
+Obtain CEW manually under its non-commercial research terms and extract it under `data/raw/cew/`. See the [training guide](docs/en/guides/training.md) for the full contract and provenance rules.
 
 ```powershell
 uv sync --extra train
-uv run python scripts/download_dataset.py --archive C:\path\to\CEW-eye-patches.rar
 uv run python scripts/prepare_dataset.py --input data/raw/cew/dataset_B_Eye_Images --output data/processed --dataset-name CEW --source-url "https://parnec.nuaa.edu.cn/_upload/tpl/02/db/731/template731/pages/xtan/ClosedEyeDatabases.html" --group-strategy cew-paired-eyes --seed 42
 uv run python scripts/train_model.py --manifest data/processed/manifest.csv --checkpoint models/checkpoints/eye_cnn.pt --output outputs/results/eye_cnn-training
-```
-
-If person/session metadata exists, pass `--groups` with a CSV containing `source,group_id`. Without it, source grouping and duplicate detection cannot guarantee participant-independent splits. Training uses train/validation only and does not read the test set. Read the [training guide](docs/guides/training.md) before final evaluation.
-
-## Checks
-
-```powershell
 uv run ruff check src scripts demo tests
-uv run pytest
+uv run python -m pytest -p no:cacheprovider -q
 ```
 
-Automated checks cover selected geometry, timing, configuration, data, and alert cases. Passing tests do not establish real-world accuracy. Webcam and audio checks require physical devices and should be recorded separately.
+*(On Windows, run `uv run python -m pytest -p no:cacheprovider` if `uv run pytest` hits a trampoline error.)*
 
-## Project layout
+## Project Status
+
+| Phase | Gate | Status | Key Evidence / Remaining Blocker |
+|---|---|---|---|
+| 1. Foundation | G1 | Complete | Repo layout, config validation, and Git privacy rules verified |
+| 2. Landmark & PERCLOS | G2 | Complete | Timestamped video/webcam pipeline, `UNKNOWN` handling, headless replay |
+| 3. CNN Eye Classifier | G3 | Complete | CEW held-out (`728` images): **0.907967** Accuracy, **0.907904** macro F1 |
+| 4. Real-Time Alert | G4 | Blocked (HW) | Software + 5-frame muted capture pass; live webcam/audio check (`T-018`) blocked by broken laptop camera |
+| 5. Research Features | G5 | Complete | Isolated A/B/C cues (`perclos-yawn`, `perclos-head-pose`), JSON/CSV records |
+| 6. Video Evaluation | G6 | In progress | Validation sweep (`288` candidates -> [`configs/evaluation-v1.1.yaml`](configs/evaluation-v1.1.yaml)) & 12-clip pilot done; pending owner freeze (`T-158`), 26-clip blind review (`T-159`), manifest check (`T-139`), held-out run (`T-149`) |
+| 7. Delivery & Export | G7 | Prep complete | `242` passing tests, Ruff clean, `export_report_tables.py` (`T-170`), traceability (`T-166`); pending post-G6 audit, report, slides |
+
+## Layout & Documentation
 
 ```text
-configs/       Runtime configuration
-data/          Local datasets; data is not committed
-demo/          Demo entry point
-docs/          Documentation index, guides, project and research records
-models/        Downloaded models and local checkpoints
-outputs/       Generated results, figures and logs
-scripts/       Data acquisition/preparation and training
-src/drowsyalert/ Detection, features, models, pipeline and utilities
-tests/         Automated checks
-specs/         Local specification, plan and task breakdown (ignored by Git)
+configs/                Runtime and evaluation YAML configs
+demo/                   Demo entry point (demo/app.py)
+docs/                   Bilingual documentation index (en/, vi/)
+scripts/                Dataset prep, training, sweep, evaluation, table export
+src/drowsyalert/        detection/, features/, models/, pipeline/, experiments/, utils/, assets/
+tests/                  Automated unit and integration suite (26 files)
+data/, models/, outputs/, specs/   Local gitignored data, weights, results, and Spec Kit artifacts
 ```
 
-## Documentation and privacy
-
-Use the [documentation index](docs/README.md) to browse guides, research results, project records, and specifications.
-
-Data under `data/`, models under `models/`, and outputs under `outputs/` are excluded from Git; only README files and `.gitkeep` files are retained. Webcam frames are processed locally by default. Volunteer video collection requires consent and compliance with the responsible institution's guidance.
+Browse guides, research records, and verification logs from the [documentation index](docs/README.md). Webcam frames are processed locally and are not saved by default; any volunteer collection requires prior ethics approval and consent.
 
 ## Team
 
-| Member | Role | Main responsibilities |
+| Member | Role | Main Responsibilities |
 |---|---|---|
-| Huỳnh Vĩnh Lợi | Team lead | Guide research questions, scope and priorities; assign and track work; coordinate decisions and review results against the project brief. |
-| Cao Thanh Hùng | Secretary | Record meetings, decisions and tasks; maintain documents and activity records; prompt progress updates. |
-| Phạm Nguyễn Phúc Khang | Developer | Maintain the repository and configuration; implement and integrate the pipeline/demo; maintain source structure and run instructions. |
-| Dương Công Khoa | Testing and data lead | Check requirements, plan and run checks, record defects; track dataset sources/licenses, inspect labels, prepare data, and reduce split leakage. |
-
-Roles may be shared or adjusted. The data lead should document sources, labels, preprocessing, and splits. Volunteer data requires consent and must not be committed.
+| Huỳnh Vĩnh Lợi | Team lead | Research scope, priorities, task tracking, review against brief |
+| Cao Thanh Hùng | Secretary | Meeting notes, decisions, documentation and progress logs |
+| Phạm Nguyễn Phúc Khang | Developer | Repository, pipeline/demo integration, run configuration |
+| Dương Công Khoa | Testing & data lead | Verification, defects, dataset provenance, split leakage checks |

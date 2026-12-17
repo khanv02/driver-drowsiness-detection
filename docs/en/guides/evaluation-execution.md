@@ -72,3 +72,18 @@ combinations; invalid combinations such as a warm-up longer than the window are 
 Every output candidate contains its full resolved configuration, config SHA-256, per-method
 A/B/C metrics, and one aggregate record. T-158 selects from this validation output; the
 sweep must never be pointed at held-out records.
+
+## Exporting deterministic report tables
+
+Use `scripts/export_report_tables.py` (`T-170`) to render Markdown and CSV summary tables directly from saved CEW metrics, A/B/C comparisons, or validation sweep outputs without recomputing decisions or inventing missing values:
+
+```powershell
+uv run python scripts/export_report_tables.py `
+  --cew-metrics outputs/results/eye_cnn-heldout/metrics.json `
+  --comparison outputs/results/nitymed-validation-v1.1/pilot-v1.1-comparison.json `
+  --sweep outputs/results/nitymed-validation-v1.1/sweep-v1.1.json `
+  --min-coverage 0.85 --top-k 5 `
+  --output-dir outputs/results/report-tables
+```
+
+Pass `--overwrite` to refresh existing table files. Use `--min-coverage` to reproduce the Protocol v1.1 validation ranking filter.

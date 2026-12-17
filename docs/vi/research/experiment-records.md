@@ -1,6 +1,13 @@
 # Quy ước hồ sơ thí nghiệm
 
-DrowsyAlert có thể ghi hai artifact cục bộ bổ sung cho nhau: `--log <path.csv>` lưu các trường bằng chứng ổn định theo frame để kiểm tra; `--record <path.json>` lưu metadata lượt chạy có phiên bản schema cùng các bản ghi frame dạng scalar. Không artifact nào chứa pixel frame hay crop mắt. Kết quả được sinh dưới `outputs/` và bị Git bỏ qua. JSON hiện có không bị âm thầm ghi đè.
+DrowsyAlert hỗ trợ xuất hai loại artifact cục bộ bổ sung cho nhau:
+
+- `--log <path.csv>` ghi bảng các trường bằng chứng từng frame ổn định phục vụ kiểm tra.
+- `--record <path.json>` ghi metadata phiên chạy có phiên bản schema kèm cùng bản ghi vô hướng từng frame. Tuyệt đối không lưu pixel ảnh hay vùng cắt mắt.
+
+Cả hai đường dẫn đều là đầu ra sinh tự động nằm dưới `outputs/` và được Git bỏ qua. Tệp thí nghiệm chỉ tạo mới và từ chối ghi đè âm thầm lên hồ sơ JSON đã có.
+
+## Ví dụ lệnh chạy
 
 ```powershell
 uv run drowsyalert --video <permitted-clip.mp4> --headless --mute `
@@ -11,10 +18,20 @@ uv run drowsyalert --video <permitted-clip.mp4> --headless --mute `
   --record outputs/results/clip-001.json
 ```
 
-JSON lưu phiên bản schema, run ID xác định, giờ UTC, trạng thái hoàn tất/lỗi; revision package/mã và môi trường không định danh; dataset/split ID, source ID an toàn quyền riêng tư và hash video; phương pháp A/B/C, cấu hình chung/tín hiệu phụ; hash và nội dung cấu hình đã phân giải; nguồn mắt/ngưỡng/hash checkpoint tùy chọn/tên model khuôn mặt; seed/chính sách âm thanh; quan sát scalar từng frame, bằng chứng thời gian/tín hiệu, quyết định và thời gian xử lý; số frame, thời gian thực và thông lượng.
+Hồ sơ JSON chứa các nhóm thông tin sau:
 
-Run ID là hash của giờ tạo đã khai báo và định danh khoa học. Cùng đầu vào và giờ tạo cho cùng ID; đổi cấu hình hoặc định danh sẽ đổi ID. Demo không chính thức có thể thiếu dataset ID, split ID hoặc revision mã; khi đó `provenance_complete=false` liệt kê trường thiếu và không được coi là bằng chứng nghiên cứu hoàn chỉnh.
+- phiên bản schema, mã `run_id` tất định, thời điểm tạo UTC, trạng thái hoàn thành/lỗi;
+- revision mã nguồn/gói và môi trường chạy không chứa thông tin định danh cá nhân;
+- `dataset_id`, `split_id`, định danh nguồn an toàn quyền riêng tư và SHA-256 nội dung video;
+- định danh phương pháp A/B/C, cấu hình dùng chung, tín hiệu phụ kích hoạt và cấu hình tín hiệu phụ;
+- mã băm `config_sha256` và toàn bộ cấu hình đã phân giải;
+- nguồn mắt, ngưỡng, hash checkpoint tùy chọn và tên file mô hình khuôn mặt;
+- random `seed` và chính sách/trạng thái âm thanh cuối cùng;
+- các quan sát vô hướng từng frame, bằng chứng thời gian/tín hiệu phụ, quyết định và thời gian xử lý;
+- tổng số frame, wall time và thông lượng xử lý đo được (`fps`).
 
-Camera dùng source ID `camera:<index>` không chứa dữ liệu cá nhân. Video dùng ID suy ra từ hash nội dung và lưu SHA-256 đầy đủ, không lộ tên tệp hay đường dẫn tuyệt đối. Không thêm ảnh thô, tên người tham gia hoặc đường dẫn cục bộ. Manifest dataset riêng tư được duyệt ánh xạ hash nội dung sang clip ID được phép.
+`run_id` là mã băm của thời điểm tạo và các định danh khoa học đã khai báo: cùng đầu vào và thời điểm tạo sẽ sinh cùng `run_id`; đổi cấu hình hoặc định danh sẽ đổi `run_id`. Khi chạy demo nhanh không truyền `dataset_id`, `split_id` hoặc `code_revision`, hồ sơ đặt `provenance_complete: false` và liệt kê các trường thiếu; các phiên đó không được dùng làm bằng chứng nghiên cứu hoàn chỉnh.
 
-Nếu xử lý lỗi sau khi tạo hồ sơ, trạng thái JSON là `error`; giữ các frame scalar đã hoàn tất và ghi loại/nội dung exception. Không gắn nhãn lượt chạy là hoàn tất. Metric và kết luận so sánh thuộc Phase 6, cần dataset thời gian và protocol đánh giá đã duyệt.
+Hồ sơ từ camera dùng định danh phi cá nhân `camera:<index>`. Hồ sơ từ video dùng định danh dẫn xuất từ hash nội dung và SHA-256 đầy đủ thay vì lộ tên file cục bộ hay đường dẫn tuyệt đối. Không được đưa ảnh thô, tên người tham gia hay đường dẫn cục bộ vào hồ sơ; manifest lưu riêng theo chính sách dữ liệu riêng tư sẽ ánh xạ hash nội dung sang `clip_id` hợp lệ.
+
+Nếu xử lý lỗi sau khi tạo hồ sơ, trạng thái JSON ghi `error`, giữ nguyên các frame vô hướng đã xong và ghi lại loại/nội dung ngoại lệ; tuyệt đối không gắn nhãn hoàn thành.
