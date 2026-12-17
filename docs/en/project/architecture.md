@@ -19,20 +19,16 @@ repository-root/
 │   ├── utils/                    # configuration and presentation helpers
 │   └── assets/                   # packaged runtime assets such as the alert sound
 ├── scripts/                      # thin preparation, download and training commands
-│   └── manual/                   # exploratory/manual scripts, not automated tests
-├── demo/                         # demo entry point and demo-only static assets
+├── demo/                         # demo entry point
 ├── tests/                        # automated tests for the package
 ├── data/                         # local raw, processed and consented data
 ├── models/                       # local pretrained assets and trained checkpoints
 ├── outputs/                      # generated results, figures and logs
-├── notebooks/                    # optional exploratory notebooks
 ├── docs/                         # project documentation index
-│   ├── reference/                # original project brief and source material
 │   ├── project/                  # architecture, conventions and verification
 │   ├── guides/                   # operational and training guides
-│   ├── research/                 # datasets, protocols, metrics and results
-│   └── archive/                  # superseded material kept for traceability
-└── specs/                        # authoritative specification, plan and tasks
+│   └── research/                 # datasets, protocols, metrics and results
+└── specs/                        # local specification, plan and tasks (ignored by Git)
 ```
 
 `src/drowsyalert/models/` contains Python code. The top-level `models/` contains downloaded model files and checkpoints only. Keeping those names distinct by their paths avoids mixing executable source with generated or third-party weights. Likewise, `src/drowsyalert/experiments/` is for tracked experiment code; `outputs/` is for generated artifacts.
@@ -76,8 +72,8 @@ A missing face, invalid crop, invalid landmark, uncertain prediction or excessiv
 - `data/` holds local source/processed/volunteer material. Raw or personal recordings must not be committed.
 - `models/pretrained/` holds acquired inference assets; `models/checkpoints/` holds locally trained model checkpoints. Their provenance/configuration belongs in metadata or documentation.
 - `outputs/results/`, `outputs/figures/`, and `outputs/logs/` hold generated artifacts and remain outside version control by default.
-- `src/drowsyalert/assets/` contains assets needed at runtime and packaged with the application. `demo/assets/` is reserved for demo-only resources.
-- `tests/` holds automated checks; `scripts/manual/` holds exploratory scripts that require manual execution.
+- `src/drowsyalert/assets/` contains assets needed at runtime and packaged with the application.
+- `tests/` holds automated checks.
 
 The `.gitignore` files preserve empty directory placeholders and README guidance while excluding local data, model weights, environments, caches and generated output.
 

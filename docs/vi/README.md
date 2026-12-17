@@ -43,13 +43,6 @@ Tài liệu được sắp xếp theo nhóm bên dưới. Các tên file tương
 - [Kết quả validation v1.1](research/validation-evaluation-v1.1.md)
 - [Giải thích schema mẫu chú thích](research/annotation-template.md); schema CSV tiếng Anh gốc tại [annotation-template.csv](../en/research/annotation-template.csv).
 
-## Lưu trữ
-
-Tài liệu trong `archive/` đã được thay thế, chỉ giữ để tra cứu lịch sử và truy vết; không dùng làm kế hoạch triển khai hiện hành.
-
-- [README kế hoạch cũ](archive/legacy-plan/README.md)
-- [Backlog nghiên cứu cũ](archive/legacy-plan/research-backlog.md)
-
 ## Công việc (Tasks)
 
 - [Danh sách công việc tiếng Việt](tasks.md)

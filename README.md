@@ -118,7 +118,7 @@ outputs/       Generated results, figures and logs
 scripts/       Data acquisition/preparation and training
 src/drowsyalert/ Detection, features, models, pipeline and utilities
 tests/         Automated checks
-specs/         Official specification, plan and task breakdown
+specs/         Local specification, plan and task breakdown (ignored by Git)
 ```
 
 ## Documentation and privacy
@@ -126,13 +126,6 @@ specs/         Official specification, plan and task breakdown
 Use the [documentation index](docs/README.md) to browse guides, research results, project records, and specifications.
 
 Data under `data/`, models under `models/`, and outputs under `outputs/` are excluded from Git; only README files and `.gitkeep` files are retained. Webcam frames are processed locally by default. Volunteer video collection requires consent and compliance with the responsible institution's guidance.
-
-## Contributing and support
-
-- Read [contribution guidelines](CONTRIBUTING.md) before creating a branch or pull request.
-- Follow the [code of conduct](CODE_OF_CONDUCT.md) in discussions and reviews.
-- Report bugs or suggestions using the templates in **Issues**.
-- Report security vulnerabilities through the [Security Policy](SECURITY.md), not in a public issue.
 
 ## Team
 
@@ -144,7 +137,3 @@ Data under `data/`, models under `models/`, and outputs under `outputs/` are exc
 | Dương Công Khoa | Testing and data lead | Check requirements, plan and run checks, record defects; track dataset sources/licenses, inspect labels, prepare data, and reduce split leakage. |
 
 Roles may be shared or adjusted. The data lead should document sources, labels, preprocessing, and splits. Volunteer data requires consent and must not be committed.
-
-## License
-
-Released under the [MIT License](LICENSE).

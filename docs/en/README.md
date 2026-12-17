@@ -42,13 +42,6 @@ The Project 12 description and original source brief are in Vietnamese:
 - [Validation results v1.1](research/validation-evaluation-v1.1.md)
 - [Annotation template schema](research/annotation-template.csv)
 
-## Archive
-
-These superseded documents are retained for history and traceability. Do not use them as the current implementation plan.
-
-- [Legacy plan README](archive/legacy-plan/README.md)
-- [Research backlog](archive/legacy-plan/research-backlog.md)
-
 ## Tasks
 
 - [Canonical task checklist](../../specs/001-drowsyalert/tasks.md)
