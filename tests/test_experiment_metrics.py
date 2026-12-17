@@ -6,6 +6,7 @@ from drowsyalert.experiments.metrics import (
     AlertEpisode,
     ClipTimeline,
     ReferenceEvent,
+    StatusInterval,
     StatusSample,
     coverage_summary,
     event_metrics,
@@ -300,3 +301,25 @@ def test_grouped_system_accuracy_reports_counts_and_unknown_groups():
 def test_status_samples_require_ordered_media_time_and_known_states(samples):
     with pytest.raises(ValueError, match="status sample"):
         status_intervals("clip-1", samples, end_seconds=2.0)
+
+
+def test_system_accuracy_handles_unsorted_and_multi_bin_spanning_intervals():
+    states = [
+        StatusInterval("clip-1", 2.5, 4.0, "NORMAL"),
+        StatusInterval("clip-1", 0.0, 2.5, "ALERT"),
+    ]
+    references = [reference("r1", 0.0, 2.0)]
+    result = system_accuracy(
+        [ClipTimeline("clip-1", 4.0)],
+        references,
+        states,
+        bin_seconds=1.0,
+        positive_fraction=0.5,
+    )
+    assert result["bins"] == 4
+    assert result["tp"] == 2
+    assert result["fp"] == 0
+    assert result["tn"] == 1
+    assert result["fn"] == 0
+    assert result["unknown_bins"] == 1
+    assert result["accuracy"] == pytest.approx(0.75)

@@ -3,6 +3,7 @@
 import csv
 import hashlib
 import json
+import math
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -39,6 +40,16 @@ def read_csv_rows(
         if tuple(reader.fieldnames or ()) != fields:
             raise ValueError(f"{contract} columns do not match the versioned contract")
         return list(reader)
+
+
+def finite_float(value: Any) -> float | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
 
 
 def write_csv_rows(

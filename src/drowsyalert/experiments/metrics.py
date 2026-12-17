@@ -252,6 +252,10 @@ def system_accuracy(
     references_by_clip = _group_intervals(references)
     states_by_clip = _group_intervals(states)
     for timeline in timelines:
+        clip_states = sorted(
+            states_by_clip.get(timeline.clip_id, []), key=lambda item: item.start_seconds
+        )
+        state_index = 0
         start = 0.0
         while start < timeline.duration_seconds:
             end = min(start + bin_seconds, timeline.duration_seconds)
@@ -260,13 +264,19 @@ def system_accuracy(
                 references_by_clip.get(timeline.clip_id, []), start, end
             )
             reference_positive = reference_overlap >= positive_fraction * width
+            while (
+                state_index < len(clip_states)
+                and clip_states[state_index].end_seconds <= start
+            ):
+                state_index += 1
             state_durations = {"ALERT": 0.0, "NORMAL": 0.0, "UNKNOWN": 0.0}
-            for interval in states_by_clip.get(timeline.clip_id, []):
-                overlap = max(
-                    0.0,
-                    min(end, interval.end_seconds) - max(start, interval.start_seconds),
-                )
-                state_durations[interval.state] += overlap
+            cursor = state_index
+            while cursor < len(clip_states) and clip_states[cursor].start_seconds < end:
+                interval = clip_states[cursor]
+                overlap = min(end, interval.end_seconds) - max(start, interval.start_seconds)
+                if overlap > 0:
+                    state_durations[interval.state] += overlap
+                cursor += 1
             alert_qualified = state_durations["ALERT"] >= positive_fraction * width
             normal_qualified = state_durations["NORMAL"] >= positive_fraction * width
             if alert_qualified == normal_qualified:

@@ -15,6 +15,7 @@ Tài liệu được sắp xếp theo nhóm bên dưới. Các tên file tương
 - [Quy ước phát triển](project/development-conventions.md)
 - [Kiểm toán môi trường](project/environment-audit.md)
 - [Hồ sơ xác minh](project/verification.md)
+- [Ma trận truy vết yêu cầu](project/requirement-coverage.md)
 - [Bàn giao nhóm Phase 6](project/phase6-team-handoff.md)
 - [Nhật ký hoạt động](project/task-tracker/activity-log.md)
 - [Bảng trạng thái task](project/task-tracker/tasks.md)

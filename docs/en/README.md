@@ -15,6 +15,7 @@ The Project 12 description and original source brief are in Vietnamese:
 - [Development conventions](project/development-conventions.md)
 - [Environment audit](project/environment-audit.md)
 - [Verification record](project/verification.md)
+- [Requirement coverage](project/requirement-coverage.md)
 - [Phase 6 team handoff](project/phase6-team-handoff.md)
 - [Task tracker activity log](project/task-tracker/activity-log.md)
 - [English task status tracker](project/task-tracker/tasks.md)

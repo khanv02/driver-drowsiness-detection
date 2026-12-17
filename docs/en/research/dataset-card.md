@@ -93,3 +93,26 @@ the research-only/non-commercial/no-redistribution conditions were recorded.
 
 T-075 is complete. Real training may proceed. Synthetic checks remain engineering evidence
 only and are not included in the final CEW accuracy claim.
+
+## Post-MVP / Secondary Candidate Datasets (Audited)
+
+The following two user-supplied Hugging Face datasets were audited for potential post-MVP
+external-image ablation only:
+
+- **`akahana/Driver-Drowsiness-Dataset`**: <https://huggingface.co/datasets/akahana/Driver-Drowsiness-Dataset>
+  - Observed structure: ~41,800 static image rows stored in Parquet format.
+  - License / provenance status: `Apache-2.0` is referenced in downstream fine-tuned model
+    cards, but the exact upstream source and dataset card provenance must be verified before
+    any training or redistribution.
+- **`n7i5x9/driver-drowsiness-dataset`**: <https://huggingface.co/datasets/n7i5x9/driver-drowsiness-dataset>
+  - Observed structure: 10K–100K static image rows stored in Parquet format.
+  - License / provenance status: custom/inherited license terms are not self-contained here
+    and must be verified directly on the Hugging Face repository page before use.
+
+**SRS DR-003 temporal constraint and G3 freeze:** Both datasets are **static image datasets**
+without time-localized video event annotations. Under SRS `DR-003`, static image datasets
+**cannot** replace NITYMED timestamped videos for temporal PERCLOS, prolonged-closure, or
+alert-latency evaluation. The CEW dataset and held-out checkpoint remain frozen for the
+completed G3 eye-image classification baseline (`0.907967` Accuracy on `728` images); these
+two Hugging Face sources are recorded strictly as optional post-MVP external-image ablation
+candidates.
