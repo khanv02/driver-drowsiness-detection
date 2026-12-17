@@ -15,6 +15,7 @@ The Project 12 description and original source brief are in Vietnamese:
 - [Development conventions](project/development-conventions.md)
 - [Environment audit](project/environment-audit.md)
 - [Verification record](project/verification.md)
+- [Requirement coverage](project/requirement-coverage.md)
 - [Phase 6 team handoff](project/phase6-team-handoff.md)
 - [Task tracker activity log](project/task-tracker/activity-log.md)
 - [English task status tracker](project/task-tracker/tasks.md)
@@ -40,13 +41,6 @@ The Project 12 description and original source brief are in Vietnamese:
 - [Pilot evaluation](research/pilot-evaluation.md)
 - [Validation results v1.1](research/validation-evaluation-v1.1.md)
 - [Annotation template schema](research/annotation-template.csv)
-
-## Archive
-
-These superseded documents are retained for history and traceability. Do not use them as the current implementation plan.
-
-- [Legacy plan README](archive/legacy-plan/README.md)
-- [Research backlog](archive/legacy-plan/research-backlog.md)
 
 ## Tasks
 

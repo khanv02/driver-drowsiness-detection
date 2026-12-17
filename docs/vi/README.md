@@ -15,6 +15,7 @@ Tài liệu được sắp xếp theo nhóm bên dưới. Các tên file tương
 - [Quy ước phát triển](project/development-conventions.md)
 - [Kiểm toán môi trường](project/environment-audit.md)
 - [Hồ sơ xác minh](project/verification.md)
+- [Ma trận truy vết yêu cầu](project/requirement-coverage.md)
 - [Bàn giao nhóm Phase 6](project/phase6-team-handoff.md)
 - [Nhật ký hoạt động](project/task-tracker/activity-log.md)
 - [Bảng trạng thái task](project/task-tracker/tasks.md)
@@ -41,13 +42,6 @@ Tài liệu được sắp xếp theo nhóm bên dưới. Các tên file tương
 - [Đánh giá pilot](research/pilot-evaluation.md)
 - [Kết quả validation v1.1](research/validation-evaluation-v1.1.md)
 - [Giải thích schema mẫu chú thích](research/annotation-template.md); schema CSV tiếng Anh gốc tại [annotation-template.csv](../en/research/annotation-template.csv).
-
-## Lưu trữ
-
-Tài liệu trong `archive/` đã được thay thế, chỉ giữ để tra cứu lịch sử và truy vết; không dùng làm kế hoạch triển khai hiện hành.
-
-- [README kế hoạch cũ](archive/legacy-plan/README.md)
-- [Backlog nghiên cứu cũ](archive/legacy-plan/research-backlog.md)
 
 ## Công việc (Tasks)
 

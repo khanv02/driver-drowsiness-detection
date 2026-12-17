@@ -113,3 +113,6 @@ Desktop.ini
 
 # Repomix repository snapshots
 /repomix-output*
+
+# Local specifications
+/specs/

@@ -134,8 +134,7 @@ Test tự động bao phủ một số trường hợp hình học, thời gian,
 │   ├── reference/           # Tài liệu nguồn của đề tài
 │   ├── project/             # Kiến trúc, quy ước và kiểm chứng
 │   ├── guides/              # Hướng dẫn vận hành và huấn luyện
-│   ├── research/            # Dataset, protocol, metric và kết quả
-│   └── archive/             # Tài liệu cũ chỉ để tra cứu
+│   └── research/            # Dataset, protocol, metric và kết quả
 ├── .specify/                # Constitution và cấu hình Spec Kit
 ├── models/                  # Model tải về và checkpoint cục bộ
 ├── outputs/                 # Kết quả, biểu đồ và log sinh tự động
@@ -147,7 +146,7 @@ Test tự động bao phủ một số trường hợp hình học, thời gian,
 │   ├── pipeline/            # Nguồn video, quyết định, cảnh báo
 │   └── utils/               # Cấu hình và overlay
 ├── tests/                   # Kiểm thử tự động
-└── specs/                   # Đặc tả, plan chính thức và task breakdown
+└── specs/                   # Đặc tả, plan và task breakdown cục bộ (đã loại khỏi Git)
 ```
 
 ## Tài liệu và quyền riêng tư
@@ -155,13 +154,6 @@ Test tự động bao phủ một số trường hợp hình học, thời gian,
 Tra cứu hướng dẫn, kết quả nghiên cứu, hồ sơ dự án và đặc tả tại [mục lục tài liệu](docs/README.md).
 
 Dữ liệu ở `data/`, model ở `models/` và kết quả ở `outputs/` được loại khỏi Git; chỉ README và `.gitkeep` được giữ. Webcam được xử lý cục bộ mặc định. Việc thu thập video tình nguyện viên cần có đồng ý và tuân thủ hướng dẫn của đơn vị phụ trách.
-
-## Đóng góp và hỗ trợ
-
-- Đọc [hướng dẫn đóng góp](CONTRIBUTING.md) trước khi tạo branch hoặc Pull Request.
-- Tuân thủ [quy tắc ứng xử](CODE_OF_CONDUCT.md) khi trao đổi và review.
-- Báo lỗi hoặc đề xuất bằng các mẫu có sẵn trong tab **Issues**.
-- Báo lỗ hổng bảo mật theo [Security Policy](SECURITY.md), không đăng thông tin nhạy cảm trong issue công khai.
 
 ## Nhóm phát triển
 
@@ -173,6 +165,3 @@ Dữ liệu ở `data/`, model ở `models/` và kết quả ở `outputs/` đư
 | Dương Công Khoa | Kiểm thử và phụ trách dữ liệu | Kiểm tra yêu cầu, lập và thực hiện kiểm thử, ghi nhận lỗi; theo dõi nguồn và giấy phép dataset, làm sạch/kiểm tra nhãn, chuẩn bị dữ liệu và split hạn chế leakage. |
 
 Các vai trò có thể kiêm nhiệm hoặc điều chỉnh theo khối lượng công việc. Người phụ trách dữ liệu cần ghi rõ nguồn, nhãn, cách tiền xử lý và cách chia tập; dữ liệu tình nguyện viên chỉ được thu thập khi có đồng ý và không đưa vào Git.
-## Giấy phép
-
-Dự án được phát hành theo [Giấy phép MIT](LICENSE).

@@ -21,6 +21,7 @@ from drowsyalert.models.ear import classify_ear
 from drowsyalert.pipeline.decision import DecisionEngine
 from drowsyalert.types import ExtraFeatures, EyeState
 from drowsyalert.utils.config import Config
+from drowsyalert.utils.files import finite_float
 
 DEFAULT_MAX_CANDIDATES = 350
 
@@ -310,7 +311,7 @@ def write_sweep_result(path: Path, result: Mapping, *, overwrite: bool = False) 
 def _replay_eye_state(frame: Mapping, threshold: float) -> tuple[EyeState, str]:
     if not bool(frame.get("valid")):
         return EyeState.UNKNOWN, str(frame.get("observation_reason") or "Face unavailable")
-    ears = (_finite(frame.get("ear_left")), _finite(frame.get("ear_right")))
+    ears = (finite_float(frame.get("ear_left")), finite_float(frame.get("ear_right")))
     return classify_ear(ears, None, threshold)
 
 
@@ -323,7 +324,7 @@ def _replay_extra(
 ) -> tuple[ExtraFeatures, float | None]:
     valid = bool(frame.get("valid"))
     if cues.method == "perclos-yawn":
-        mar = _finite(frame.get("mar"))
+        mar = finite_float(frame.get("mar"))
         reason = (
             str(frame.get("observation_reason") or "Mouth landmarks unavailable")
             if not valid
@@ -334,7 +335,7 @@ def _replay_extra(
         reference = config.head_pose_reference_degrees
         if reference is None:
             raise ValueError("Replay requires a numeric head-pose reference")
-        pitch = _finite(frame.get("pitch"))
+        pitch = finite_float(frame.get("pitch"))
         relative = None
         if valid and pitch is not None:
             relative = (pitch + source_reference - reference + 180) % 360 - 180
@@ -384,28 +385,18 @@ def _aggregate(methods: Mapping[str, Mapping]) -> dict:
 
 
 def _source_head_pose_reference(record: Mapping, frames: list[Mapping]) -> float:
-    configured = _finite(record.get("config", {}).get("head_pose_reference_degrees"))
+    configured = finite_float(record.get("config", {}).get("head_pose_reference_degrees"))
     if configured is not None:
         return configured
     for frame in frames:
-        captured = _finite(frame.get("pose_reference_pitch"))
+        captured = finite_float(frame.get("pose_reference_pitch"))
         if captured is not None:
             return captured
     return 0.0
 
 
-def _finite(value) -> float | None:
-    if value is None or isinstance(value, bool):
-        return None
-    try:
-        number = float(value)
-    except (TypeError, ValueError):
-        return None
-    return number if math.isfinite(number) else None
-
-
 def _required_finite(value, name: str) -> float:
-    number = _finite(value)
+    number = finite_float(value)
     if number is None:
         raise ValueError(f"Invalid {name}")
     return number
