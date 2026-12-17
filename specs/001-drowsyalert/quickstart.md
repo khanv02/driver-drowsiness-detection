@@ -1,46 +1,55 @@
 # DrowsyAlert Validation Quickstart
 
-This guide describes validation paths for the local CLI and planned research workflow; it does not claim assets, datasets or measured results already exist. Run commands from the repository root.
+Run all commands from the repository root. Data, checkpoints, and outputs stay local outside Git.
 
-## Prerequisites
-
-Use a Python version allowed by `pyproject.toml` and `uv`. The face-landmarker asset is needed for analysis; CNN mode also needs a compatible trained checkpoint. Data and outputs stay local.
+## 1. Environment & Checks
 
 ```powershell
 uv sync
-uv run pytest
 uv run ruff check src scripts demo tests
+uv run python -m pytest -p no:cacheprovider -q
 uv run drowsyalert --download-model
 ```
 
-Do not train until dataset source/version, license, labels, grouping and split manifest have been reviewed. The current downloader URL is a candidate, not an approved source.
+> **Windows note**: Prefer `uv run python -m pytest` if `uv run pytest` hits a trampoline path error. Pass `-p no:cacheprovider` if `.pytest_cache` is read-only.
 
-## Repeatable recorded-video check
+## 2. Repeatable Recorded-Video Check
 
-With a permitted clip and face asset, process the same video twice under the same configuration. Verify media timestamps, method/source, coverage/readiness, status/reason and run metadata. Offline replay must not play audio.
+Run the same permitted clip twice with identical flags to verify deterministic timestamps, coverage, status/reason, and silent replay:
 
 ```powershell
 uv run drowsyalert --video <local-video> --headless --log outputs/logs/replay-a.csv
 uv run drowsyalert --video <local-video> --headless --log outputs/logs/replay-b.csv
 ```
 
-The runs should use matching media-time inputs and configuration. Explain any differences before treating them as experimental evidence.
+## 3. Validation Replay Sweep (Phase 6 — T-157/T-158)
 
-## Webcam acceptance
+Sweep warm-up and threshold candidates offline over stored validation records without touching test data:
 
-After recorded processing is stable, verify camera start/stop, visible normal/warning/unavailable states, audible warning/cooldown and `--mute` behavior. A live demo is not held-out evaluation.
+```powershell
+uv run python scripts/replay_validation_sweep.py `
+  --plan outputs/results/nitymed-validation-v1.1/batch-plan.json `
+  --annotations <validation-annotations.csv> `
+  --output outputs/results/nitymed-validation-v1.1/sweep.json `
+  --early-tolerance 1.0 --late-tolerance 2.0 `
+  --bin-seconds 1.0 --positive-fraction 0.5 `
+  --reference-label microsleep
+```
+
+## 4. Live Webcam & Audio Acceptance (G4 — T-018)
+
+Verify camera start/stop, visible `NORMAL`/`ALERT`/`UNKNOWN` overlays, speaker alert + cooldown, and `--mute`:
 
 ```powershell
 uv run drowsyalert --camera 0
 uv run drowsyalert --camera 0 --mute
 ```
 
-## Research validation gates
+## 5. Held-Out Evaluation Gates
 
-1. Record data provenance and verify group-disjoint splits, class counts, labels, invalid files and duplicates.
-2. Train only after eye labels are checked; select using validation; report held-out confusion matrix and class metrics.
-3. Confirm annotations contain temporal onset/end on clip timebase. Without these, do not claim event latency/recall.
-4. Replay each held-out clip under A/B/C with frozen shared protocol; export event matches, misses, false alarms, latency and valid/unknown coverage.
-5. Stratify robustness only when condition/sample counts support interpretation. Preserve config, split, data/model IDs and environment.
+1. Validate dataset provenance, splits, hashes, and condition tags (`T-139`).
+2. Freeze one validation-selected config (`T-158`).
+3. Complete blind annotation of the 26 held-out test clips (`T-159`).
+4. Run `scripts/run_video_evaluation.py` once on the held-out test split (`T-149`).
 
-See [contracts/cli.md](contracts/cli.md) for the interface and [data-model.md](data-model.md) for records. Dataset-specific prep/experiment commands must be finalized after dataset and annotation decisions, before TASKS.
+See [contracts/cli.md](contracts/cli.md) for CLI flags and [data-model.md](data-model.md) for record schemas.

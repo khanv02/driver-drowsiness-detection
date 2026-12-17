@@ -1,6 +1,5 @@
 """One small CNN and one preprocessing function shared by training and runtime."""
 
-import hashlib
 import math
 from pathlib import Path
 
@@ -12,6 +11,8 @@ try:
     from torch import nn
 except ImportError as error:
     raise ImportError("Install CNN dependencies with: uv sync --extra cnn") from error
+
+from drowsyalert.utils.files import file_sha256
 
 IMAGE_SIZE = 64
 CLASS_NAMES = ["open", "closed"]
@@ -104,12 +105,12 @@ def classify_eye_probabilities(
     return EyeState.UNKNOWN, "Bilateral confident CNN evidence unavailable"
 
 
-def _file_sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        while block := source.read(1024 * 1024):
-            digest.update(block)
-    return digest.hexdigest()
+def resolve_device(device: str) -> str:
+    if device == "auto":
+        return "cuda" if torch.cuda.is_available() else "cpu"
+    if device == "cuda" and not torch.cuda.is_available():
+        raise RuntimeError("CUDA was requested but is not available")
+    return device
 
 
 class CNNBackend:
@@ -126,7 +127,7 @@ class CNNBackend:
         self.model, self.metadata = load_checkpoint(checkpoint)
         self.threshold = threshold
         self.uncertainty_margin = uncertainty_margin
-        self.checkpoint_sha256 = _file_sha256(checkpoint)
+        self.checkpoint_sha256 = file_sha256(checkpoint)
 
     def predict(self, observation):
         from drowsyalert.types import EyeObservation, EyeState

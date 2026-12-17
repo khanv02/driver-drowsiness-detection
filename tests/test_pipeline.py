@@ -4,6 +4,7 @@ from types import ModuleType
 
 import numpy as np
 
+from drowsyalert.experiments.records import FRAME_FIELDS
 from drowsyalert.pipeline import realtime
 from drowsyalert.pipeline.source import FrameSample
 from drowsyalert.types import EyeObservation, EyeState, FaceObservation
@@ -133,6 +134,8 @@ def test_headless_replay_records_source_unknown_and_temporal_metadata(monkeypatc
     assert record["data"] == {"dataset_id": "fixture-v1", "split_id": "test-v1"}
     assert record["source"]["sha256"] is not None
     assert "image" not in record["frames"][0]
+    assert tuple(rows[0]) == FRAME_FIELDS
+    assert set(record["frames"][0]) == set(FRAME_FIELDS)
     assert [row["timestamp"] for row in rows] == ["0.0", "0.1", "0.2"]
     assert {row["input_kind"] for row in rows} == {"video_media"}
     assert {row["eye_source"] for row in rows} == {"landmark_ear"}

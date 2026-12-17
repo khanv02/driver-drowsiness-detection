@@ -399,6 +399,23 @@ T-162–T-164 có thể chạy trước G6 vì không dùng/tuyên bố held-out
 
 G7 đạt khi regression, truy vết evidence, setup tái lập và result export được review. Report/slide cuối chỉ nêu kết quả được dữ liệu duyệt và evidence experiment đã lưu hỗ trợ.
 
+## Refactor cross-cutting — hợp nhất không đổi hành vi
+
+Gói này giảm logic trùng lặp về đặc trưng và I/O mà không đổi hành vi runtime, CLI, cấu hình hay schema experiment record; không tạo bằng chứng nghiên cứu và không đổi trạng thái G6/G7.
+
+- [x] **T-172 — Hợp nhất logic cue, phân loại, hash và I/O bị trùng lặp** (P2; phụ thuộc T-164; độc lập G4/G6)
+  - **Yêu cầu:** Nguyên tắc II của Constitution (đơn giản, dễ bảo trì); quy tắc bảo trì trong `AGENTS.md`.
+  - **Mục tiêu/các bước:** Một `CueTracker` cho ngáp/head-down dùng chung live và replay; một luật EAR; một `write_json` và `file_sha256`; gộp boilerplate CSV annotation; dùng chung `resolve_device`; xóa script rỗng không được tham chiếu.
+  - **Xác minh/hoàn tất:** Ruff và toàn bộ pytest đạt; live/replay dùng cùng code cue/EAR; JSON từ chối số không hữu hạn; không đổi hành vi/CLI/cấu hình/schema.
+
+#### Task con T-172
+
+- [x] **T-173 [T-172]:** Tách state machine ngáp/head-down dùng chung cho `ExtraTracker` và replay, giữ nguyên gap/duration/reason.
+- [x] **T-174 [T-172]:** Tách luật ngưỡng EAR hai mắt dùng chung cho `EARBackend` và replay.
+- [x] **T-175 [T-172]:** Thêm một JSON writer và một helper hash file; thay 5 chỗ dump JSON và 5 bản sao hash.
+- [x] **T-176 [T-172]:** Gộp boilerplate đọc/ghi CSV annotation, dùng chung resolver device, xóa `scripts/manual/facial_landmask.py` rỗng.
+- [x] **T-177 [T-172]:** Thêm test chốt trường frame và JSON không hữu hạn; chạy Ruff, full suite và ghi net diff.
+
 ## Đồ thị phụ thuộc và critical path
 
 ```text

@@ -12,7 +12,6 @@ from drowsyalert.detection.face import FaceDetector
 from drowsyalert.experiments.records import (
     FRAME_FIELDS,
     build_run_record,
-    file_sha256,
     finalize_run_record,
     write_run_record,
 )
@@ -24,10 +23,94 @@ from drowsyalert.pipeline.decision import DecisionEngine, method_metadata
 from drowsyalert.pipeline.source import VideoSource
 from drowsyalert.types import AlertState
 from drowsyalert.utils.config import Config
+from drowsyalert.utils.files import file_sha256
 from drowsyalert.utils.overlay import draw_overlay
 
 LOGGER = logging.getLogger(__name__)
 LOG_FIELDS = FRAME_FIELDS
+
+
+def _audio_policy(mute: bool, video: Path | None) -> str:
+    return "muted" if mute else ("replay_silent" if video is not None else "live")
+
+
+def _build_eye_backend(config: Config, backend: str):
+    if backend == "cnn":
+        from drowsyalert.models.eye_cnn import CNNBackend
+
+        predictor = CNNBackend(
+            config.resource(config.checkpoint),
+            config.cnn_threshold,
+            config.cnn_uncertainty_margin,
+        )
+        return (
+            predictor,
+            predictor.source,
+            predictor.threshold,
+            predictor.uncertainty_margin,
+            predictor.checkpoint_sha256,
+        )
+    return EARBackend(config.ear_threshold), "landmark_ear", config.ear_threshold, None, None
+
+
+def _build_frame_row(
+    *,
+    sample,
+    method: str,
+    resolved_method: dict,
+    eye_threshold: float,
+    eye_uncertainty_margin: float | None,
+    checkpoint_sha256: str | None,
+    face,
+    eyes,
+    temporal,
+    extra,
+    decision,
+    elapsed: float,
+) -> dict:
+    row = dict(
+        frame=sample.index,
+        timestamp=sample.timestamp,
+        input_kind=sample.source_kind,
+        method=method,
+        method_id=resolved_method["method_id"],
+        auxiliary_cue=resolved_method["auxiliary_cue"],
+        eye_source=eyes.source,
+        eye_threshold=eye_threshold,
+        eye_uncertainty_margin=eye_uncertainty_margin,
+        checkpoint_sha256=checkpoint_sha256,
+        valid=face.valid,
+        observation_reason=face.reason,
+        eye_state=eyes.state,
+        eye_reason=eyes.reason,
+        closed_seconds=temporal.closed_seconds,
+        perclos=temporal.perclos,
+        coverage=temporal.coverage,
+        valid_seconds=temporal.valid_seconds,
+        ready=temporal.ready,
+        window_seconds=temporal.window_seconds,
+        window_start=temporal.window_start,
+        window_end=temporal.window_end,
+        yawns=extra.yawns,
+        mar=extra.mar,
+        yawn_valid=extra.yawn_valid,
+        yawn_event=extra.yawn_event,
+        yawn_active_seconds=extra.yawn_active_seconds,
+        yawn_reason=extra.yawn_reason,
+        pitch=extra.angles[0] if extra.angles else None,
+        head_down_seconds=extra.head_down_seconds,
+        head_down=extra.head_down,
+        head_pose_valid=extra.head_pose_valid,
+        pose_reference_pitch=extra.pose_reference_pitch,
+        head_pose_reason=extra.head_pose_reason,
+        state=decision.state,
+        reason=decision.reason,
+        processing_ms=elapsed * 1000,
+    )
+    for prefix, values in (("ear", face.ears), ("p_closed", eyes.probabilities)):
+        for side, value in zip(("left", "right"), values or (None, None)):
+            row[f"{prefix}_{side}"] = value
+    return row
 
 
 def run(
@@ -48,23 +131,13 @@ def run(
     mute: bool = False,
     source_id: str | None = None,
 ):
-    predictor = EARBackend(config.ear_threshold)
-    eye_source = "landmark_ear"
-    eye_threshold = config.ear_threshold
-    eye_uncertainty_margin = None
-    checkpoint_sha256 = None
-    if backend == "cnn":
-        from drowsyalert.models.eye_cnn import CNNBackend
-
-        predictor = CNNBackend(
-            config.resource(config.checkpoint),
-            config.cnn_threshold,
-            config.cnn_uncertainty_margin,
-        )
-        eye_source = predictor.source
-        eye_threshold = predictor.threshold
-        eye_uncertainty_margin = predictor.uncertainty_margin
-        checkpoint_sha256 = predictor.checkpoint_sha256
+    (
+        predictor,
+        eye_source,
+        eye_threshold,
+        eye_uncertainty_margin,
+        checkpoint_sha256,
+    ) = _build_eye_backend(config, backend)
     tracker = TemporalTracker(
         config.window_seconds,
         config.min_valid_seconds,
@@ -75,6 +148,7 @@ def run(
     extra_tracker = ExtraTracker(config, method)
     engine = DecisionEngine(config, method)
     resolved_method = method_metadata(config, method, eye_source)
+    audio_policy = _audio_policy(mute, video)
     # Video replay uses video time for features but is silent unless used live.
     audio = AlertManager(config.cooldown_seconds, enabled=not mute and video is None)
     source_kind = "video_media" if video is not None else "live_monotonic"
@@ -97,7 +171,7 @@ def run(
         },
         audio={
             "enabled": not mute and video is None,
-            "policy": "muted" if mute else ("replay_silent" if video is not None else "live"),
+            "policy": audio_policy,
         },
         dataset_id=dataset_id,
         split_id=split_id,
@@ -132,51 +206,20 @@ def run(
                     elapsed = time.perf_counter() - frame_start
                     fps = 1 / elapsed if elapsed else 0.0
                     if writer or record_path:
-                        row = dict(
-                            frame=sample.index,
-                            timestamp=sample.timestamp,
-                            input_kind=sample.source_kind,
+                        row = _build_frame_row(
+                            sample=sample,
                             method=method,
-                            method_id=resolved_method["method_id"],
-                            auxiliary_cue=resolved_method["auxiliary_cue"],
-                            eye_source=eyes.source,
+                            resolved_method=resolved_method,
                             eye_threshold=eye_threshold,
                             eye_uncertainty_margin=eye_uncertainty_margin,
                             checkpoint_sha256=checkpoint_sha256,
-                            valid=face.valid,
-                            observation_reason=face.reason,
-                            eye_state=eyes.state,
-                            eye_reason=eyes.reason,
-                            closed_seconds=temporal.closed_seconds,
-                            perclos=temporal.perclos,
-                            coverage=temporal.coverage,
-                            valid_seconds=temporal.valid_seconds,
-                            ready=temporal.ready,
-                            window_seconds=temporal.window_seconds,
-                            window_start=temporal.window_start,
-                            window_end=temporal.window_end,
-                            yawns=extra.yawns,
-                            mar=extra.mar,
-                            yawn_valid=extra.yawn_valid,
-                            yawn_event=extra.yawn_event,
-                            yawn_active_seconds=extra.yawn_active_seconds,
-                            yawn_reason=extra.yawn_reason,
-                            pitch=extra.angles[0] if extra.angles else None,
-                            head_down_seconds=extra.head_down_seconds,
-                            head_down=extra.head_down,
-                            head_pose_valid=extra.head_pose_valid,
-                            pose_reference_pitch=extra.pose_reference_pitch,
-                            head_pose_reason=extra.head_pose_reason,
-                            state=decision.state,
-                            reason=decision.reason,
-                            processing_ms=elapsed * 1000,
+                            face=face,
+                            eyes=eyes,
+                            temporal=temporal,
+                            extra=extra,
+                            decision=decision,
+                            elapsed=elapsed,
                         )
-                        for prefix, values in (
-                            ("ear", face.ears),
-                            ("p_closed", eyes.probabilities),
-                        ):
-                            for side, value in zip(("left", "right"), values or (None, None)):
-                                row[f"{prefix}_{side}"] = value
                         if writer:
                             writer.writerow(row)
                         if record_path:
@@ -200,9 +243,7 @@ def run(
     finally:
         audio.close()
         audio_metadata = audio.metadata()
-        audio_metadata["policy"] = (
-            "muted" if mute else ("replay_silent" if video is not None else "live")
-        )
+        audio_metadata["policy"] = audio_policy
         if log_file:
             log_file.close()
         if not headless:

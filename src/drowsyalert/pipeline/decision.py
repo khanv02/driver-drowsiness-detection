@@ -102,6 +102,6 @@ class DecisionEngine:
                     AlertState.UNKNOWN,
                     f"Head-pose evidence unavailable: {extra.head_pose_reason}",
                 )
-            if extra.head_down_seconds >= self.config.head_down_seconds:
+            if extra.head_down_seconds >= self.config.head_down_seconds - 1e-9:
                 return Decision(AlertState.ALERT, "PERCLOS + head down")
         return Decision(AlertState.NORMAL, "Estimated PERCLOS below alert threshold")

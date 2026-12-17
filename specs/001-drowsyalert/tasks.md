@@ -4,6 +4,24 @@
 **Basis**: SRS `spec.md`, current repository root, and the seven workstreams in the task request.
 **Plan status**: The project owner approved `spec.md`, `plan.md`, Constitution v1.0.0, and the available Project 12 source on 2026-10-26. CEW and NITYMED are the selected data paths; Protocol v1.1 is approved. Final temporal annotations, validation-only threshold freeze, held-out review/scoring, and manual webcam/audio acceptance remain open. The dirty Git baseline must be reviewed before branch or commit operations.
 
+## MVP Active Queue (19 open tasks to finish Project #12)
+
+Only **19 of 177** tasks remain open. Execute in this order without changing frozen Protocol v1.1 or adding scope:
+
+1. **Live hardware gate (G4 — independent of G6):**
+   - `T-018`: Run manual Windows webcam + speaker acceptance (`--camera 0` and `--mute`) and log hardware specs/behavior.
+2. **Research evaluation gates (G6 — sequential):**
+   - `T-139` -> `T-024`: Validate annotation manifest, split isolation, condition tags, and SHA-256 hashes.
+   - `T-158`: Run validation replay sweep (`T-157` ready) and freeze one config before touching test clips.
+   - `T-159`: Complete blind review of the 26 held-out test clips (no model predictions viewed).
+   - `T-148`: Run non-claim validation pilot to verify end-to-end batch + evaluator integration.
+   - `T-149` -> `T-027`: Execute A/B/C once on the 26 frozen test clips and export audited tables.
+3. **Final delivery gates (G7 — after G6 passes):**
+   - `T-165` -> `T-028`: Final Ruff + pytest regression run after G6.
+   - `T-166`, `T-167` -> `T-029`: Build and audit `docs/project/requirement-coverage.md`.
+   - `T-168`, `T-169` -> `T-030`: Reconcile README/data/model docs and verify clean-environment commands.
+   - `T-170`, `T-171` -> `T-031`: Generate deterministic report tables/figures and audit final deliverables.
+
 ## How to execute this task list
 
 Each T-task below is a parent work package. Before starting one, split it into leaf tasks that change one behavior or one artifact at a time; aim for a task that can be implemented, verified, and reviewed in one focused Codex session. Add leaf tasks to the active phase with stable IDs before implementation, and check the parent only after all its leaf tasks pass their acceptance checks. Do not pre-decompose later research decisions into guessed implementation details. “Tests” means tests or observable checks are part of the task, not a separate end-only activity. Data collection and research protocol tasks are labelled **Research/Data** and must be completed by an authorized human with consent and provenance records. Do not check off a task solely because a corresponding file or scaffold already exists; verify behavior against its acceptance evidence.
@@ -743,6 +761,32 @@ available manual hardware evidence.
 
 G7 passes when regression checks, evidence traceability, reproducible setup instructions, and result exports are reviewed. Final report/slides may state only results supported by approved data and saved experiment evidence.
 
+## Cross-cutting refactor — non-behavioral consolidation
+
+This work package reduces duplicated feature and I/O logic without changing runtime
+behavior, CLI, configuration, or experiment-record schema. It produces no research
+evidence and does not change G6/G7 status.
+
+- [X] T-172 — Consolidate duplicated cue, classification, hashing, and I/O logic (Refactor)
+
+- **Phase:** Cross-cutting (after Phase 7 preparation).
+- **Priority:** P2.
+- **Dependencies:** T-164 (current automated regression baseline); independent of G4/G6.
+- **Requirements:** Constitution Principle II (Simplicity and Maintainability); repository maintenance rules in `AGENTS.md`.
+- **Objective:** Keep one implementation of safety-relevant cue thresholds and repeated I/O helpers so live and replay paths cannot silently diverge.
+- **Implementation Steps:** Replace the replay-only yawn/head-pose state machine with the live `CueTracker`; share the EAR threshold rule; add one JSON writer and one file-hash helper; collapse annotation CSV boilerplate; share the device resolver; remove the empty unreferenced script.
+- **Expected Artifacts:** Simplified `features/extra.py`, `experiments/replay.py`, `models/ear.py`, `models/eye_cnn.py`, `experiments/{records,evaluation,batch,annotation_review}.py`, `utils/files.py`, and focused regression tests.
+- **Verification:** Ruff and the complete pytest suite pass; live and replay paths use the same cue/EAR code; JSON output rejects non-finite numbers; net tracked-line change is negative.
+- **Definition of Done:** Duplicate implementations are gone, behavior and contracts are unchanged, and no research or hardware claim is added.
+
+### T-172 leaf tasks — Non-behavioral consolidation
+
+- [X] T-173 [Parent: T-172] Extract one yawn/head-down state machine shared by live `ExtraTracker` and stored-frame replay, preserving gap, duration, and reason behavior (depends on T-164; recovery branch: `task/T-172-refactor-consolidation`).
+- [X] T-174 [Parent: T-172] Extract the bilateral EAR threshold rule shared by `EARBackend` and replay, preserving OPEN/CLOSED/UNKNOWN reasons (depends on T-173; recovery branch: `task/T-172-refactor-consolidation`).
+- [X] T-175 [Parent: T-172] Add one JSON writer and one file-hash helper; replace the five JSON dump sites and five hash copies without changing schemas (depends on T-174; recovery branch: `task/T-172-refactor-consolidation`).
+- [X] T-176 [Parent: T-172] Collapse annotation CSV read/write boilerplate, share the device resolver, and delete the empty unreferenced `scripts/manual/facial_landmask.py` (depends on T-175; recovery branch: `task/T-172-refactor-consolidation`).
+- [X] T-177 [Parent: T-172] Add frame-field and non-finite-JSON regression guards, run Ruff plus the full suite, and record the net diff and verification (depends on T-176; recovery branch: `task/T-172-refactor-consolidation`).
+
 ## Dependency graph and critical path
 
 ```text
@@ -807,8 +851,8 @@ evidence.
 
 ## Format and traceability summary
 
-- Task list currently contains **31 parent work packages plus 140 leaf tasks** (171 unique task IDs): **152 complete and 19 open**. Open tasks are T-018, T-024, T-027–T-031, T-139, T-148–T-149, T-158–T-159, and T-165–T-171.
+- Task list currently contains **32 parent work packages plus 145 leaf tasks** (177 unique task IDs): **158 complete and 19 open**. Open tasks are T-018, T-024, T-027–T-031, T-139, T-148–T-149, T-158–T-159, and T-165–T-171.
 - Research/data tasks: T-001, T-010, T-023, T-024, T-027; implementation/environment tasks are otherwise separated as labelled.
-- T-001–T-031 are parent work packages, not the intended smallest execution units. Add focused leaf tasks with stable IDs before starting each parent; avoid speculative leaf tasks where dataset/protocol approvals may change the work.
+- T-001–T-031 and T-172 are parent work packages, not the intended smallest execution units. Add focused leaf tasks with stable IDs before starting each parent; avoid speculative leaf tasks where dataset/protocol approvals may change the work.
 - Every leaf task must identify its parent, phase, dependencies, affected paths, verification, and recovery branch. Keep a leaf to one behavior or artifact whenever practical.
 - All task items use stable IDs and checklist syntax; completed work is checked only after its recorded verification. Parallel opportunities are explicitly bounded above; the default AI-assisted workflow is one leaf task at a time.

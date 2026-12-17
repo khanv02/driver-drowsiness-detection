@@ -1,13 +1,12 @@
 """Deterministic clip-disjoint evaluation split construction."""
 
-import csv
 import hashlib
-import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Iterable
 
 from drowsyalert.experiments.video_manifest import VideoManifestRow
+from drowsyalert.utils.files import canonical_sha256, read_csv_rows, write_csv_rows
 
 SPLIT_FIELDS = (
     "clip_id",
@@ -110,46 +109,37 @@ def build_balanced_clip_split(
 
 def split_manifest_sha256(rows: Iterable[SplitAssignment]) -> str:
     serialized = sorted((row.as_dict() for row in rows), key=lambda row: row["clip_id"])
-    canonical = json.dumps(serialized, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return canonical_sha256(serialized)
 
 
 def write_split_manifest(
     path: Path, rows: Iterable[SplitAssignment], *, overwrite: bool = False
 ) -> None:
-    values = list(rows)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w" if overwrite else "x", newline="", encoding="utf-8") as destination:
-        writer = csv.DictWriter(destination, fieldnames=SPLIT_FIELDS)
-        writer.writeheader()
-        for row in values:
-            writer.writerow(row.as_dict())
+    write_csv_rows(path, SPLIT_FIELDS, rows, overwrite=overwrite)
 
 
 def load_split_manifest(path: Path) -> list[SplitAssignment]:
-    with path.open(newline="", encoding="utf-8-sig") as source:
-        reader = csv.DictReader(source)
-        if tuple(reader.fieldnames or ()) != SPLIT_FIELDS:
-            raise ValueError("Split manifest columns do not match the versioned contract")
-        rows = []
-        for line_number, row in enumerate(reader, start=2):
-            try:
-                if row["locked_validation"].casefold() not in {"true", "false"}:
-                    raise ValueError("locked_validation must be true or false")
-                rows.append(
-                    SplitAssignment(
-                        **{
-                            **row,
-                            "locked_validation": row["locked_validation"].casefold() == "true",
-                            "selection_seed": int(row["selection_seed"]),
-                            "selection_rank": int(row["selection_rank"]),
-                        }
-                    )
+    rows = []
+    for line_number, row in enumerate(
+        read_csv_rows(path, SPLIT_FIELDS, "Split manifest"), start=2
+    ):
+        try:
+            if row["locked_validation"].casefold() not in {"true", "false"}:
+                raise ValueError("locked_validation must be true or false")
+            rows.append(
+                SplitAssignment(
+                    **{
+                        **row,
+                        "locked_validation": row["locked_validation"].casefold() == "true",
+                        "selection_seed": int(row["selection_seed"]),
+                        "selection_rank": int(row["selection_rank"]),
+                    }
                 )
-            except (TypeError, ValueError) as error:
-                raise ValueError(
-                    f"Invalid split manifest at CSV line {line_number}: {error}"
-                ) from error
+            )
+        except (TypeError, ValueError) as error:
+            raise ValueError(
+                f"Invalid split manifest at CSV line {line_number}: {error}"
+            ) from error
     if not rows:
         raise ValueError("Split manifest is empty")
     return rows

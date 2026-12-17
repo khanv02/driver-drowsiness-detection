@@ -1,14 +1,17 @@
 """Versioned, privacy-safe records for reproducible experiment runs."""
 
 import csv
-import hashlib
 import json
+import math
 import platform
 import sys
 from copy import deepcopy
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Iterable, Mapping
+
+from drowsyalert.utils.files import canonical_sha256 as canonical_sha256
+from drowsyalert.utils.files import write_json as write_json
 
 SCHEMA_VERSION = 1
 RAW_FRAME_KEYS = {"image", "raw_frame", "frame_data", "pixels"}
@@ -57,19 +60,6 @@ FRAME_FIELDS = (
 )
 
 
-def canonical_sha256(value: Any) -> str:
-    encoded = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
-    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
-
-
-def file_sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        while block := source.read(1024 * 1024):
-            digest.update(block)
-    return digest.hexdigest()
-
-
 def _assert_json_safe(value: Any, location: str = "record") -> None:
     if isinstance(value, Mapping):
         for key, child in value.items():
@@ -81,6 +71,9 @@ def _assert_json_safe(value: Any, location: str = "record") -> None:
     elif isinstance(value, (list, tuple)):
         for index, child in enumerate(value):
             _assert_json_safe(child, f"{location}[{index}]")
+    elif isinstance(value, float):
+        if not math.isfinite(value):
+            raise ValueError(f"{location} contains non-finite float")
     elif value is not None and not isinstance(value, (str, int, float, bool)):
         raise ValueError(f"{location} contains non-JSON value {type(value).__name__}")
 
@@ -181,10 +174,7 @@ def finalize_run_record(
 
 def write_run_record(path: Path, record: Mapping[str, Any]) -> None:
     _assert_json_safe(record)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("x", encoding="utf-8", newline="\n") as destination:
-        json.dump(record, destination, indent=2, sort_keys=True)
-        destination.write("\n")
+    write_json(path, record)
 
 
 def read_run_record(path: Path) -> dict[str, Any]:

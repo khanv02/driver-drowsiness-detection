@@ -3,6 +3,42 @@
 This is a project-documentation log of reviewed artifacts and repository changes. It is
 not a personal browsing history or a record of activity outside this repository.
 
+## 2026-12-05 - Non-behavioral refactor consolidation
+
+**Reviewed**
+
+- `src/drowsyalert/features/extra.py`, `experiments/replay.py`, `models/ear.py`, and the
+  affected record, evaluation, batch, and annotation modules
+- Constitution Principle II and the repository maintenance rules in `AGENTS.md`
+
+**Changes recorded**
+
+- Added one `CueTracker` for yawn/head-down timing shared by live landmark extraction and
+  stored-frame replay; removed the replay-only duplicate state machine.
+- Added `classify_ear` as the single bilateral EAR rule used by `EARBackend` and replay.
+- Added `write_json` and `utils/files.py:file_sha256`; replaced five JSON writers and five
+  hash copies.
+- Collapsed annotation CSV read/write boilerplate, shared `resolve_device`, and deleted the
+  empty unreferenced `scripts/manual/facial_landmask.py`.
+- Marked T-172–T-177 complete and refreshed the English/Vietnamese status indexes to 177
+  task IDs, 158 complete, and 19 open.
+
+**Verification status**
+
+- `uv run ruff check src scripts demo tests` passed.
+- `uv run python -m pytest -q` passed 228 tests (226 before the two new regression guards).
+- Replayed the stored validation clip `P1042751_720` for A/B/C with the frozen plan
+  configuration: 3,215 frames per method and zero field differences from the stored
+  records.
+- Source diff is net -96 lines; tests add 34 lines; overall tracked diff is -7 lines
+  including task records and docs.
+- No runtime behavior, CLI option, configuration value, or experiment-record schema was
+  changed intentionally. Malformed non-finite values that could not be written as valid
+  JSON are now rejected explicitly.
+- `uv run pytest` still fails with the environment trampoline error; tests ran through
+  `python -m pytest`.
+- No held-out data, webcam, audio, or hardware acceptance was used or claimed.
+
 ## 2026-11-01 - Validation replay and bounded sweep
 
 **Reviewed**

@@ -11,6 +11,8 @@ import cv2
 import numpy as np
 from sklearn.model_selection import GroupShuffleSplit
 
+from drowsyalert.utils.files import file_sha256, is_sha256_hex, write_json
+
 LABELS = {
     "open": 0,
     "openeyes": 0,
@@ -63,8 +65,7 @@ def read_manifest(manifest: Path) -> list[dict[str, str]]:
         if not group_id:
             raise ValueError(f"Empty group_id at manifest line {line}")
         for field in ("source_sha256", "sha256"):
-            value = row[field].lower()
-            if len(value) != 64 or any(character not in "0123456789abcdef" for character in value):
+            if not is_sha256_hex(row[field].lower()):
                 raise ValueError(f"Invalid {field} at manifest line {line}")
         prior_split = group_splits.setdefault(group_id, split)
         if prior_split != split:
@@ -101,14 +102,6 @@ def difference_hash(image: np.ndarray) -> int:
     for bit in (gray[:, 1:] > gray[:, :-1]).ravel():
         value = (value << 1) | int(bit)
     return value
-
-
-def _file_sha256(path: Path) -> str:
-    digest = sha256()
-    with path.open("rb") as source:
-        while block := source.read(1024 * 1024):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _normalise_source(value: str) -> str:
@@ -182,6 +175,80 @@ def _choose_splits(labels: np.ndarray, groups: np.ndarray, seed: int):
     raise ValueError("Not enough independent groups to split both classes into train/val/test")
 
 
+def _build_dataset_report(
+    *,
+    records: list[dict],
+    input_dir: Path,
+    manifest: Path,
+    dataset_name: str,
+    source_url: str | None,
+    source_hashes: dict[str, str],
+    seed: int,
+    image_size: int,
+    face_model: Path | None,
+    candidates: int,
+    unlabeled: int,
+    unreadable: int,
+    duplicates_removed: int,
+    group_csv: Path | None,
+    group_strategy: str,
+) -> dict:
+    split_report = {}
+    for split in ("train", "val", "test"):
+        rows = [row for row in records if row["split"] == split]
+        split_report[split] = {
+            "images": len(rows),
+            "groups": len({row["group_id"] for row in rows}),
+            "open": sum(row["label"] == 0 for row in rows),
+            "closed": sum(row["label"] == 1 for row in rows),
+        }
+    warnings = []
+    if not group_csv and group_strategy == "source":
+        warnings.append(
+            "No subject/session metadata: source and duplicate groups do not prove "
+            "identity-disjoint splits."
+        )
+    if group_strategy == "cew-paired-eyes":
+        warnings.append(
+            "CEW left/right patches are grouped by filename; identities beyond each "
+            "published one-subject pair cannot be independently verified."
+        )
+    return {
+        "schema_version": 1,
+        "dataset": dataset_name,
+        "source_url": source_url,
+        "input_tree_sha256": _tree_sha256(source_hashes),
+        "seed": seed,
+        "input": str(input_dir.resolve()),
+        "image_size": image_size,
+        "class_names": {"0": CLASS_NAMES[0], "1": CLASS_NAMES[1]},
+        "transformations": [
+            "decode_bgr",
+            "face_eye_crop" if face_model else f"resize_{image_size}x{image_size}",
+        ],
+        "candidates": candidates,
+        "images": len(records),
+        "excluded": {"unlabeled": unlabeled, "unreadable_or_invalid": unreadable},
+        "duplicates_removed": duplicates_removed,
+        "group_metadata": bool(group_csv),
+        "identity_separation": bool(group_csv),
+        "paired_eye_separation": group_strategy == "cew-paired-eyes",
+        "group_strategy": group_strategy,
+        "grouping": (
+            "subject/session plus exact/dHash duplicate linkage"
+            if group_csv
+            else (
+                "CEW filename pair plus exact/dHash duplicate linkage"
+                if group_strategy == "cew-paired-eyes"
+                else "source plus exact/dHash duplicate linkage"
+            )
+        ),
+        "splits": split_report,
+        "manifest_sha256": file_sha256(manifest),
+        "warnings": warnings,
+    }
+
+
 def prepare(
     input_dir: Path,
     output: Path,
@@ -245,7 +312,7 @@ def prepare(
                 raw_group = _cew_pair_group(source, label)
             else:
                 raw_group = "source:" + source
-            source_digest = _file_sha256(image_path)
+            source_digest = file_sha256(image_path)
             source_hashes[source] = source_digest
             image = cv2.imread(str(image_path))
             if image is None:
@@ -309,63 +376,24 @@ def prepare(
         writer.writeheader()
         writer.writerows(records)
 
-    split_report = {}
-    for split in ("train", "val", "test"):
-        rows = [row for row in records if row["split"] == split]
-        split_report[split] = {
-            "images": len(rows),
-            "groups": len({row["group_id"] for row in rows}),
-            "open": sum(row["label"] == 0 for row in rows),
-            "closed": sum(row["label"] == 1 for row in rows),
-        }
-    warnings = []
-    if not group_csv and group_strategy == "source":
-        warnings.append(
-            "No subject/session metadata: source and duplicate groups do not prove "
-            "identity-disjoint splits."
-        )
-    if group_strategy == "cew-paired-eyes":
-        warnings.append(
-            "CEW left/right patches are grouped by filename; identities beyond each "
-            "published one-subject pair cannot be independently verified."
-        )
-    report = {
-        "schema_version": 1,
-        "dataset": dataset_name,
-        "source_url": source_url,
-        "input_tree_sha256": _tree_sha256(source_hashes),
-        "seed": seed,
-        "input": str(input_dir.resolve()),
-        "image_size": IMAGE_SIZE,
-        "class_names": {"0": CLASS_NAMES[0], "1": CLASS_NAMES[1]},
-        "transformations": [
-            "decode_bgr",
-            "face_eye_crop" if face_model else f"resize_{IMAGE_SIZE}x{IMAGE_SIZE}",
-        ],
-        "candidates": candidates,
-        "images": len(records),
-        "excluded": {"unlabeled": unlabeled, "unreadable_or_invalid": unreadable},
-        "duplicates_removed": duplicates_removed,
-        "group_metadata": bool(group_csv),
-        "identity_separation": bool(group_csv),
-        "paired_eye_separation": group_strategy == "cew-paired-eyes",
-        "group_strategy": group_strategy,
-        "grouping": (
-            "subject/session plus exact/dHash duplicate linkage"
-            if group_csv
-            else (
-                "CEW filename pair plus exact/dHash duplicate linkage"
-                if group_strategy == "cew-paired-eyes"
-                else "source plus exact/dHash duplicate linkage"
-            )
-        ),
-        "splits": split_report,
-        "manifest_sha256": _file_sha256(manifest),
-        "warnings": warnings,
-    }
-    (output / "dataset.json").write_text(
-        json.dumps(report, indent=2) + "\n", encoding="utf-8"
+    report = _build_dataset_report(
+        records=records,
+        input_dir=input_dir,
+        manifest=manifest,
+        dataset_name=dataset_name,
+        source_url=source_url,
+        source_hashes=source_hashes,
+        seed=seed,
+        image_size=IMAGE_SIZE,
+        face_model=face_model,
+        candidates=candidates,
+        unlabeled=unlabeled,
+        unreadable=unreadable,
+        duplicates_removed=duplicates_removed,
+        group_csv=group_csv,
+        group_strategy=group_strategy,
     )
+    write_json(output / "dataset.json", report, overwrite=True)
     return report
 
 

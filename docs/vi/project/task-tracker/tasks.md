@@ -1,6 +1,6 @@
 # Trạng thái Task DrowsyAlert (Tiếng Việt)
 
-Ảnh chụp trạng thái: 2026-11-01 - 152 hoàn thành, 19 còn mở, 171 mã task.
+Ảnh chụp trạng thái: 2026-12-05 - 158 hoàn thành, 19 còn mở, 177 mã task.
 
 Định nghĩa và tiêu chí nghiệm thu chuẩn nằm trong [specs/001-drowsyalert/tasks.md](../../../specs/001-drowsyalert/tasks.md). File này là chỉ mục trạng thái, không thay thế task chuẩn. Cập nhật file này từ checklist chuẩn khi trạng thái task thay đổi.
 
@@ -177,6 +177,12 @@
 - [ ] **T-031**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
 - [ ] **T-170**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
 - [ ] **T-171**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
+- [x] **T-172**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
+- [x] **T-173**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
+- [x] **T-174**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
+- [x] **T-175**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
+- [x] **T-176**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
+- [x] **T-177**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
 
 ## Công việc còn lại (tóm tắt)
 

@@ -2,6 +2,7 @@
 
 import math
 from collections import deque
+from dataclasses import replace
 
 import cv2
 import numpy as np
@@ -47,7 +48,9 @@ def estimate_pose(points: np.ndarray, width: int, height: int):
     return tuple(float(value) for value in cv2.RQDecomp3x3(matrix)[0])
 
 
-class ExtraTracker:
+class CueTracker:
+    """Yawn/head-down duration state shared by live landmarks and stored replay frames."""
+
     def __init__(self, config: Config, method: str):
         self.config, self.method = config, method
         self.last_time = None
@@ -55,10 +58,15 @@ class ExtraTracker:
         self.yawn_counted = False
         self.yawns = deque()
         self.head_start = None
-        self.baseline = config.head_pose_reference_degrees
 
     def update(
-        self, observation: FaceObservation, timestamp: float, width: int, height: int
+        self,
+        timestamp: float,
+        *,
+        valid: bool,
+        mar: float | None = None,
+        relative_pitch: float | None = None,
+        reason: str = "",
     ) -> ExtraFeatures:
         if not math.isfinite(timestamp):
             raise ValueError("Extra-feature timestamp must be finite")
@@ -70,87 +78,20 @@ class ExtraTracker:
         self.last_time = timestamp
         while self.yawns and self.yawns[0] < timestamp - self.config.window_seconds:
             self.yawns.popleft()
-        if gap or not observation.valid:
+        if gap or not valid:
             self.yawn_start = self.head_start = None
             self.yawn_counted = False
         if self.method == "perclos-yawn":
-            return self._update_yawn(observation, timestamp)
+            return self._update_yawn(timestamp, valid, mar, reason)
         if self.method == "perclos-head-pose":
-            return self._update_head_pose(observation, timestamp, width, height)
-        if not observation.valid or observation.landmarks is None:
-            return ExtraFeatures(yawns=len(self.yawns))
-        mar, angles, head_seconds = None, None, 0.0
-        return ExtraFeatures(
-            yawns=len(self.yawns),
-            mar=mar,
-            head_down_seconds=head_seconds,
-            angles=angles,
-        )
+            return self._update_head_pose(timestamp, valid, relative_pitch, reason)
+        return ExtraFeatures(yawns=len(self.yawns))
 
-    def _update_head_pose(
-        self, observation: FaceObservation, timestamp: float, width: int, height: int
+    def _update_yawn(
+        self, timestamp: float, valid: bool, mar: float | None, reason: str
     ) -> ExtraFeatures:
-        if not observation.valid or observation.landmarks is None:
-            self.head_start = None
-            return ExtraFeatures(
-                yawns=len(self.yawns),
-                pose_reference_pitch=self.baseline,
-                head_pose_reason=observation.reason or "Face landmarks unavailable",
-            )
-        try:
-            absolute_angles = estimate_pose(observation.landmarks, width, height)
-        except (cv2.error, IndexError, TypeError, ValueError) as error:
-            self.head_start = None
-            return ExtraFeatures(
-                yawns=len(self.yawns),
-                pose_reference_pitch=self.baseline,
-                head_pose_reason=str(error),
-            )
-        if absolute_angles is None:
-            self.head_start = None
-            return ExtraFeatures(
-                yawns=len(self.yawns),
-                pose_reference_pitch=self.baseline,
-                head_pose_reason="Head pose unavailable",
-            )
-
-        reference_captured = self.baseline is None
-        if reference_captured:
-            self.baseline = absolute_angles[0]
-        pitch = (absolute_angles[0] - self.baseline + 180) % 360 - 180
-        angles = (pitch, absolute_angles[1], absolute_angles[2])
-        head_seconds = 0.0
-        if pitch >= self.config.head_down_degrees:
-            if self.head_start is None:
-                self.head_start = timestamp
-            head_seconds = timestamp - self.head_start
-        else:
-            self.head_start = None
-        return ExtraFeatures(
-            yawns=len(self.yawns),
-            head_down_seconds=head_seconds,
-            head_down=head_seconds >= self.config.head_down_seconds - 1e-9,
-            angles=angles,
-            head_pose_valid=True,
-            pose_reference_pitch=self.baseline,
-            head_pose_reason=(
-                "Head pose valid; first valid pitch captured as reference"
-                if reference_captured
-                else "Head pose valid"
-            ),
-        )
-
-    def _update_yawn(self, observation: FaceObservation, timestamp: float) -> ExtraFeatures:
-        if not observation.valid or observation.landmarks is None:
-            reason = observation.reason or "Mouth landmarks unavailable"
+        if not valid or mar is None:
             return ExtraFeatures(yawns=len(self.yawns), yawn_reason=reason)
-        try:
-            mar = mouth_aspect_ratio(observation.landmarks)
-        except (IndexError, TypeError, ValueError) as error:
-            self.yawn_start = None
-            self.yawn_counted = False
-            return ExtraFeatures(yawns=len(self.yawns), yawn_reason=str(error))
-
         event = False
         active_seconds = 0.0
         if mar >= self.config.yawn_threshold:
@@ -171,3 +112,93 @@ class ExtraTracker:
             yawn_active_seconds=active_seconds,
             yawn_reason="Mouth observation valid",
         )
+
+    def _update_head_pose(
+        self, timestamp: float, valid: bool, relative_pitch: float | None, reason: str
+    ) -> ExtraFeatures:
+        reference = self.config.head_pose_reference_degrees
+        if not valid or relative_pitch is None:
+            return ExtraFeatures(pose_reference_pitch=reference, head_pose_reason=reason)
+        head_seconds = 0.0
+        if relative_pitch >= self.config.head_down_degrees:
+            if self.head_start is None:
+                self.head_start = timestamp
+            head_seconds = timestamp - self.head_start
+        else:
+            self.head_start = None
+        return ExtraFeatures(
+            head_down_seconds=head_seconds,
+            head_down=head_seconds >= self.config.head_down_seconds - 1e-9,
+            head_pose_valid=True,
+            pose_reference_pitch=reference,
+            head_pose_reason="Head pose valid",
+        )
+
+
+class ExtraTracker:
+    def __init__(self, config: Config, method: str):
+        self.config, self.method = config, method
+        self.cues = CueTracker(config, method)
+        self.baseline = config.head_pose_reference_degrees
+
+    def update(
+        self, observation: FaceObservation, timestamp: float, width: int, height: int
+    ) -> ExtraFeatures:
+        if self.method == "perclos-yawn":
+            return self._update_yawn(observation, timestamp)
+        if self.method == "perclos-head-pose":
+            return self._update_head_pose(observation, timestamp, width, height)
+        return self.cues.update(timestamp, valid=observation.valid)
+
+    def _update_head_pose(
+        self, observation: FaceObservation, timestamp: float, width: int, height: int
+    ) -> ExtraFeatures:
+        if not observation.valid or observation.landmarks is None:
+            return replace(
+                self.cues.update(
+                    timestamp,
+                    valid=False,
+                    reason=observation.reason or "Face landmarks unavailable",
+                ),
+                pose_reference_pitch=self.baseline,
+            )
+        try:
+            absolute_angles = estimate_pose(observation.landmarks, width, height)
+        except (cv2.error, IndexError, TypeError, ValueError) as error:
+            return replace(
+                self.cues.update(timestamp, valid=False, reason=str(error)),
+                pose_reference_pitch=self.baseline,
+            )
+        if absolute_angles is None:
+            return replace(
+                self.cues.update(timestamp, valid=False, reason="Head pose unavailable"),
+                pose_reference_pitch=self.baseline,
+            )
+
+        reference_captured = self.baseline is None
+        if reference_captured:
+            self.baseline = absolute_angles[0]
+        pitch = (absolute_angles[0] - self.baseline + 180) % 360 - 180
+        return replace(
+            self.cues.update(timestamp, valid=True, relative_pitch=pitch),
+            angles=(pitch, absolute_angles[1], absolute_angles[2]),
+            pose_reference_pitch=self.baseline,
+            head_pose_reason=(
+                "Head pose valid; first valid pitch captured as reference"
+                if reference_captured
+                else "Head pose valid"
+            ),
+        )
+
+    def _update_yawn(self, observation: FaceObservation, timestamp: float) -> ExtraFeatures:
+        if not observation.valid or observation.landmarks is None:
+            return self.cues.update(
+                timestamp,
+                valid=observation.valid,
+                reason=observation.reason or "Mouth landmarks unavailable",
+            )
+        try:
+            mar = mouth_aspect_ratio(observation.landmarks)
+        except (IndexError, TypeError, ValueError) as error:
+            return self.cues.update(timestamp, valid=False, reason=str(error))
+        return self.cues.update(timestamp, valid=True, mar=mar)

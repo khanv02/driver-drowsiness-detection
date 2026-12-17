@@ -2,6 +2,31 @@
 
 Đây là nhật ký tài liệu dự án về artifact đã review và thay đổi repository; không phải lịch sử duyệt web cá nhân hay hoạt động ngoài repository.
 
+## 2026-12-05 — Hợp nhất refactor không đổi hành vi
+
+### Đã rà soát
+
+- `src/drowsyalert/features/extra.py`, `experiments/replay.py`, `models/ear.py` và các module record, evaluation, batch, annotation bị ảnh hưởng.
+- Nguyên tắc II của Constitution và quy tắc bảo trì trong `AGENTS.md`.
+
+### Thay đổi được ghi nhận
+
+- Thêm một `CueTracker` cho thời lượng ngáp/head-down dùng chung giữa trích landmark trực tiếp và replay khung hình đã lưu; xóa state machine trùng chỉ dùng cho replay.
+- Thêm `classify_ear` làm luật EAR hai mắt duy nhất cho `EARBackend` và replay.
+- Thêm `write_json` và `utils/files.py:file_sha256`; thay năm chỗ ghi JSON và năm bản sao hash.
+- Gộp boilerplate đọc/ghi CSV annotation, dùng chung `resolve_device` và xóa `scripts/manual/facial_landmask.py` rỗng không được tham chiếu.
+- Đánh dấu T-172–T-177 hoàn thành và làm mới bảng trạng thái Anh/Việt: 177 mã task, 158 hoàn thành, 19 còn mở.
+
+### Trạng thái xác minh
+
+- `uv run ruff check src scripts demo tests` đạt.
+- `uv run python -m pytest -q` đạt 228 test (226 trước hai test chốt mới).
+- Phát lại clip validation đã lưu `P1042751_720` cho A/B/C với cấu hình plan đóng băng: 3.215 khung hình mỗi phương pháp và không lệch trường nào so với record đã lưu.
+- Diff source giảm ròng 96 dòng; test thêm 34 dòng; toàn bộ diff được theo dõi là -7 dòng gồm task record và docs.
+- Không cố ý đổi hành vi runtime, tùy chọn CLI, giá trị cấu hình hay schema experiment record. Giá trị không hữu hạn không thể ghi thành JSON hợp lệ giờ bị từ chối rõ ràng.
+- `uv run pytest` vẫn lỗi trampoline của môi trường; test được chạy qua `python -m pytest`.
+- Không dùng dữ liệu held-out, webcam, âm thanh hay nghiệm thu phần cứng và không đưa ra tuyên bố nào cho các phần đó.
+
 ## 2026-11-01 — Phát lại validation và sweep có giới hạn
 
 ### Đã rà soát

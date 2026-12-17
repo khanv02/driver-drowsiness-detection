@@ -1,6 +1,6 @@
 # DrowsyAlert Task Status (English)
 
-Status snapshot: 2026-11-01 - 152 complete, 19 open, 171 task IDs.
+Status snapshot: 2026-12-05 - 158 complete, 19 open, 177 task IDs.
 
 The canonical task definitions and acceptance criteria remain in [specs/001-drowsyalert/tasks.md](../../../specs/001-drowsyalert/tasks.md). This file is a status index, not a second source of task requirements. Refresh it from the canonical checklist when task status changes.
 
@@ -177,6 +177,12 @@ The canonical task definitions and acceptance criteria remain in [specs/001-drow
 - [ ] **T-031**: open; details and acceptance criteria are in the canonical task list.
 - [ ] **T-170**: open; details and acceptance criteria are in the canonical task list.
 - [ ] **T-171**: open; details and acceptance criteria are in the canonical task list.
+- [x] **T-172**: complete; details and acceptance criteria are in the canonical task list.
+- [x] **T-173**: complete; details and acceptance criteria are in the canonical task list.
+- [x] **T-174**: complete; details and acceptance criteria are in the canonical task list.
+- [x] **T-175**: complete; details and acceptance criteria are in the canonical task list.
+- [x] **T-176**: complete; details and acceptance criteria are in the canonical task list.
+- [x] **T-177**: complete; details and acceptance criteria are in the canonical task list.
 
 ## Remaining work (short descriptions)
 

@@ -1,6 +1,5 @@
 """Deterministic aggregation of approved annotations and headless run records."""
 
-import json
 import math
 import statistics
 from dataclasses import dataclass
@@ -21,6 +20,7 @@ from drowsyalert.experiments.metrics import (
     status_intervals,
     system_accuracy,
 )
+from drowsyalert.experiments.records import write_json
 
 
 @dataclass(frozen=True)
@@ -63,31 +63,9 @@ def evaluate_method_runs(
         for clip_id, duration in sorted(media_durations.items())
     ]
 
-    references = []
-    condition_counts = {
-        "glasses": {},
-        "head_movement": {},
-        "lighting": {},
-    }
-    event_index: dict[str, int] = {}
-    for row in annotations:
-        if row.clip_id not in media_durations:
-            raise ValueError(f"Annotation clip is outside evaluation corpus: {row.clip_id}")
-        for field in condition_counts:
-            value = getattr(row, field)
-            condition_counts[field][value] = condition_counts[field].get(value, 0) + 1
-        if row.label not in protocol.reference_labels:
-            continue
-        index = event_index.get(row.clip_id, 0) + 1
-        event_index[row.clip_id] = index
-        references.append(
-            ReferenceEvent(
-                f"{row.clip_id}-reference-{index:04d}",
-                row.clip_id,
-                row.start_seconds,
-                row.end_seconds,
-            )
-        )
+    references, condition_counts = _collect_references(
+        annotations, media_durations, protocol.reference_labels
+    )
 
     all_alerts = []
     all_states: list[StatusInterval] = []
@@ -97,20 +75,8 @@ def evaluate_method_runs(
     for timeline in timelines:
         record = record_by_clip[timeline.clip_id]
         frames = record["frames"]
-        samples = []
-        for frame in frames:
-            try:
-                timestamp = float(frame["timestamp"])
-                processing_ms = float(frame["processing_ms"])
-                state = str(frame["state"])
-            except (KeyError, TypeError, ValueError) as error:
-                raise ValueError(
-                    f"Invalid frame record for {timeline.clip_id}: {error}"
-                ) from error
-            if not math.isfinite(processing_ms) or processing_ms < 0:
-                raise ValueError(f"Invalid processing_ms for {timeline.clip_id}")
-            processing_values.append(processing_ms)
-            samples.append(StatusSample(timestamp, state))
+        samples, clip_processing = _extract_clip_samples(timeline.clip_id, frames)
+        processing_values.extend(clip_processing)
         clip_states = status_intervals(
             timeline.clip_id, samples, end_seconds=timeline.duration_seconds
         )
@@ -177,10 +143,59 @@ def evaluate_method_runs(
 
 
 def write_evaluation_result(path: Path, result: Mapping, *, overwrite: bool = False) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w" if overwrite else "x", encoding="utf-8", newline="\n") as destination:
-        json.dump(result, destination, indent=2, sort_keys=True, allow_nan=False)
-        destination.write("\n")
+    write_json(path, result, overwrite=overwrite)
+
+
+def _collect_references(
+    annotations: list[Annotation],
+    media_durations: Mapping[str, float],
+    reference_labels: frozenset[str],
+) -> tuple[list[ReferenceEvent], dict[str, dict[str, int]]]:
+    references = []
+    condition_counts: dict[str, dict[str, int]] = {
+        "glasses": {},
+        "head_movement": {},
+        "lighting": {},
+    }
+    event_index: dict[str, int] = {}
+    for row in annotations:
+        if row.clip_id not in media_durations:
+            raise ValueError(f"Annotation clip is outside evaluation corpus: {row.clip_id}")
+        for field in condition_counts:
+            value = getattr(row, field)
+            condition_counts[field][value] = condition_counts[field].get(value, 0) + 1
+        if row.label not in reference_labels:
+            continue
+        index = event_index.get(row.clip_id, 0) + 1
+        event_index[row.clip_id] = index
+        references.append(
+            ReferenceEvent(
+                f"{row.clip_id}-reference-{index:04d}",
+                row.clip_id,
+                row.start_seconds,
+                row.end_seconds,
+            )
+        )
+    return references, condition_counts
+
+
+def _extract_clip_samples(
+    clip_id: str, frames: list[Mapping]
+) -> tuple[list[StatusSample], list[float]]:
+    samples = []
+    processing_values = []
+    for frame in frames:
+        try:
+            timestamp = float(frame["timestamp"])
+            processing_ms = float(frame["processing_ms"])
+            state = str(frame["state"])
+        except (KeyError, TypeError, ValueError) as error:
+            raise ValueError(f"Invalid frame record for {clip_id}: {error}") from error
+        if not math.isfinite(processing_ms) or processing_ms < 0:
+            raise ValueError(f"Invalid processing_ms for {clip_id}")
+        processing_values.append(processing_ms)
+        samples.append(StatusSample(timestamp, state))
+    return samples, processing_values
 
 
 def _validate_runs(
@@ -217,10 +232,11 @@ def _accumulate_failures(
 ) -> None:
     first_timestamp = float(frames[0]["timestamp"])
     if first_timestamp > 0:
-        summary["no_status_before_first_frame"] = {
-            "intervals": 1,
-            "seconds": first_timestamp,
-        }
+        target = summary.setdefault(
+            "no_status_before_first_frame", {"intervals": 0, "seconds": 0.0}
+        )
+        target["intervals"] += 1
+        target["seconds"] += first_timestamp
     for index, frame in enumerate(frames):
         if str(frame.get("state")) != "UNKNOWN":
             continue

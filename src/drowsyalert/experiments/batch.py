@@ -6,7 +6,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Callable, Iterable, Mapping
 
-from drowsyalert.experiments.records import canonical_sha256, read_run_record
+from drowsyalert.experiments.records import canonical_sha256, read_run_record, write_json
+from drowsyalert.utils.files import is_sha256_hex
 
 EXPECTED_METHODS = (
     ("A", "perclos", None),
@@ -128,8 +129,7 @@ def validate_batch_plan(plan: BatchPlan) -> None:
             not clip.clip_id
             or not clip.relative_path
             or Path(clip.relative_path).is_absolute()
-            or len(clip.sha256) != 64
-            or any(character not in "0123456789abcdef" for character in clip.sha256)
+            or not is_sha256_hex(clip.sha256)
             or not math.isfinite(clip.duration_seconds)
             or clip.duration_seconds <= 0
         ):
@@ -280,10 +280,7 @@ def export_batch_comparison(
         "clip_ids": [item.clip_id for item in plan.clips],
         "methods": results,
     }
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    with destination.open("x", encoding="utf-8", newline="\n") as output:
-        json.dump(comparison, output, indent=2, sort_keys=True, allow_nan=False)
-        output.write("\n")
+    write_json(destination, comparison)
     return comparison
 
 
@@ -293,9 +290,7 @@ def _write_or_verify_plan(path: Path, plan: BatchPlan) -> None:
         if json.loads(path.read_text(encoding="utf-8")) != expected:
             raise ValueError("Existing batch plan does not match requested plan")
         return
-    with path.open("x", encoding="utf-8", newline="\n") as destination:
-        json.dump(expected, destination, indent=2, sort_keys=True, allow_nan=False)
-        destination.write("\n")
+    write_json(path, expected)
 
 
 def _validate_existing_record(path: Path, method: BatchMethod, clip: BatchClip) -> None:
