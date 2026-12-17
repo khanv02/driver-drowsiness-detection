@@ -106,7 +106,7 @@ def replay_run_record(record: Mapping, config: Config) -> dict:
     if not isinstance(frames, list) or not frames:
         raise ValueError("Replay requires stored frame observations")
 
-    source_reference = _finite(record.get("config", {}).get("head_pose_reference_degrees"))
+    source_reference = _source_head_pose_reference(record, frames)
     tracker = TemporalTracker(
         config.window_seconds,
         config.min_valid_seconds,
@@ -126,7 +126,7 @@ def replay_run_record(record: Mapping, config: Config) -> dict:
             frame,
             timestamp,
             config,
-            0.0 if source_reference is None else source_reference,
+            source_reference,
         )
         decision = engine.decide(eye_state, temporal, extra)
         output = dict(frame)
@@ -170,11 +170,15 @@ def replay_run_record(record: Mapping, config: Config) -> dict:
     return replayed
 
 
-def load_replay_records(plan: BatchPlan, output_root: Path) -> dict[str, tuple[dict, ...]]:
-    """Load the exact planned validation records and reject test or mismatched data."""
+def _require_validation_plan(plan: BatchPlan) -> None:
     validate_batch_plan(plan)
     if plan.partition != "validation":
         raise ValueError("Offline replay is restricted to the validation partition")
+
+
+def load_replay_records(plan: BatchPlan, output_root: Path) -> dict[str, tuple[dict, ...]]:
+    """Load the exact planned validation records and reject test or mismatched data."""
+    _require_validation_plan(plan)
     records: dict[str, tuple[dict, ...]] = {}
     for method in plan.methods:
         loaded = []
@@ -208,9 +212,7 @@ def evaluate_replay_candidate(
     config: Config,
 ) -> dict[str, dict]:
     """Replay every planned method/clip once and recalculate the standard metrics."""
-    validate_batch_plan(plan)
-    if plan.partition != "validation":
-        raise ValueError("Offline replay is restricted to the validation partition")
+    _require_validation_plan(plan)
     media_durations = {clip.clip_id: clip.duration_seconds for clip in plan.clips}
     annotations = list(annotations)
     results = {}
@@ -239,9 +241,7 @@ def run_validation_sweep(
     max_candidates: int = DEFAULT_MAX_CANDIDATES,
 ) -> dict:
     """Evaluate a bounded configuration grid over stored validation observations only."""
-    validate_batch_plan(plan)
-    if plan.partition != "validation":
-        raise ValueError("Offline replay is restricted to the validation partition")
+    _require_validation_plan(plan)
     durations = {clip.clip_id: clip.duration_seconds for clip in plan.clips}
     rows = list(annotations)
     if any(row.split != "validation" for row in rows):
@@ -381,6 +381,17 @@ def _aggregate(methods: Mapping[str, Mapping]) -> dict:
         ),
         "mean_detected_latency_seconds": statistics.fmean(latencies) if latencies else None,
     }
+
+
+def _source_head_pose_reference(record: Mapping, frames: list[Mapping]) -> float:
+    configured = _finite(record.get("config", {}).get("head_pose_reference_degrees"))
+    if configured is not None:
+        return configured
+    for frame in frames:
+        captured = _finite(frame.get("pose_reference_pitch"))
+        if captured is not None:
+            return captured
+    return 0.0
 
 
 def _finite(value) -> float | None:

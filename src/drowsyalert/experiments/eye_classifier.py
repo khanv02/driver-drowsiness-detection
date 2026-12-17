@@ -10,7 +10,7 @@ from torch.utils.data import DataLoader
 
 from drowsyalert.models.eye_cnn import CLASS_NAMES, load_checkpoint, resolve_device
 from drowsyalert.models.train import EyeDataset
-from drowsyalert.utils.files import file_sha256
+from drowsyalert.utils.files import file_sha256, write_json
 
 
 def classification_metrics(truth: list[int], predicted: list[int]) -> dict:
@@ -90,8 +90,7 @@ def evaluate(
         "accuracy_target": {"threshold": 0.9, "met": metrics["accuracy"] >= 0.9},
         "metrics": metrics,
     }
-    output.mkdir(parents=True, exist_ok=True)
-    result_path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    write_json(result_path, result)
     return result
 
 

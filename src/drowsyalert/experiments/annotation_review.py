@@ -1,6 +1,5 @@
 """Human-only temporal annotation worklists and draft event recording."""
 
-import csv
 import json
 import math
 from dataclasses import asdict, dataclass
@@ -15,6 +14,7 @@ from drowsyalert.experiments.annotations import (
 )
 from drowsyalert.experiments.split import SplitAssignment
 from drowsyalert.experiments.video_manifest import VIDEO_MANIFEST_FIELDS, VideoManifestRow
+from drowsyalert.utils.files import read_csv_rows, write_csv_rows
 
 WORKLIST_FIELDS = (
     "clip_id",
@@ -110,7 +110,7 @@ def load_manifest_worklist(path: Path) -> list[ReviewClip]:
             session_group=row["session_group"],
             split=row["split"],
         )
-        for row in _read_rows(path, VIDEO_MANIFEST_FIELDS, "Video manifest")
+        for row in read_csv_rows(path, VIDEO_MANIFEST_FIELDS, "Video manifest")
     ]
     _validate_worklist(rows)
     return rows
@@ -119,7 +119,7 @@ def load_manifest_worklist(path: Path) -> list[ReviewClip]:
 def load_worklist(path: Path) -> list[ReviewClip]:
     rows = [
         ReviewClip(**{**row, "duration_seconds": float(row["duration_seconds"])})
-        for row in _read_rows(path, WORKLIST_FIELDS, "Review worklist")
+        for row in read_csv_rows(path, WORKLIST_FIELDS, "Review worklist")
     ]
     _validate_worklist(rows)
     return rows
@@ -128,7 +128,7 @@ def load_worklist(path: Path) -> list[ReviewClip]:
 def write_worklist(path: Path, rows: Iterable[ReviewClip], *, overwrite: bool = False) -> None:
     values = sorted(rows, key=lambda row: row.clip_id)
     _validate_worklist(values)
-    _write_rows(path, WORKLIST_FIELDS, values, overwrite=overwrite)
+    write_csv_rows(path, WORKLIST_FIELDS, values, overwrite=overwrite)
 
 
 def build_evaluation_worklist(
@@ -210,7 +210,7 @@ def build_review_schedule(
 def write_review_schedule(
     path: Path, rows: Iterable[ReviewScheduleRow], *, overwrite: bool = False
 ) -> None:
-    _write_rows(path, REVIEW_SCHEDULE_FIELDS, rows, overwrite=overwrite)
+    write_csv_rows(path, REVIEW_SCHEDULE_FIELDS, rows, overwrite=overwrite)
 
 
 def load_draft_events(path: Path) -> list[DraftEvent]:
@@ -223,7 +223,7 @@ def load_draft_events(path: Path) -> list[DraftEvent]:
             end_seconds=float(row["end_seconds"]),
             label=row["label"],
         )
-        for row in _read_rows(path, DRAFT_EVENT_FIELDS, "Draft event")
+        for row in read_csv_rows(path, DRAFT_EVENT_FIELDS, "Draft event")
     ]
 
 
@@ -231,7 +231,7 @@ def write_draft_events(
     path: Path, rows: Iterable[DraftEvent], *, overwrite: bool = False
 ) -> None:
     values = sorted(rows, key=lambda row: (row.clip_id, row.start_seconds, row.end_seconds))
-    _write_rows(path, DRAFT_EVENT_FIELDS, values, overwrite=overwrite)
+    write_csv_rows(path, DRAFT_EVENT_FIELDS, values, overwrite=overwrite)
 
 
 def add_draft_event(
@@ -301,7 +301,7 @@ def finalize_annotations(
 
 def write_annotations(path: Path, rows: Iterable[Annotation], *, overwrite: bool = False) -> None:
     values = sorted(rows, key=lambda row: (row.clip_id, row.start_seconds, row.end_seconds))
-    _write_rows(path, ANNOTATION_FIELDS, values, overwrite=overwrite)
+    write_csv_rows(path, ANNOTATION_FIELDS, values, overwrite=overwrite)
 
 
 def worklist_summary(rows: Iterable[ReviewClip]) -> str:
@@ -311,26 +311,6 @@ def worklist_summary(rows: Iterable[ReviewClip]) -> str:
         for status in REVIEW_STATUSES
     }
     return json.dumps({"clips": len(values), "status_counts": counts}, sort_keys=True)
-
-
-def _read_rows(path: Path, fields: tuple[str, ...], contract: str) -> list[dict[str, str]]:
-    with path.open(newline="", encoding="utf-8-sig") as source:
-        reader = csv.DictReader(source)
-        if tuple(reader.fieldnames or ()) != fields:
-            raise ValueError(f"{contract} columns do not match the versioned contract")
-        return list(reader)
-
-
-def _write_rows(
-    path: Path, fields: tuple[str, ...], rows: Iterable, *, overwrite: bool = False
-) -> None:
-    values = list(rows)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w" if overwrite else "x", newline="", encoding="utf-8") as destination:
-        writer = csv.DictWriter(destination, fieldnames=fields)
-        writer.writeheader()
-        for row in values:
-            writer.writerow(row.as_dict())
 
 
 def _validate_worklist(rows: Iterable[ReviewClip]) -> None:

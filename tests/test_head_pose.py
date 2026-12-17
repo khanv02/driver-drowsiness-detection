@@ -5,7 +5,13 @@ import numpy as np
 import pytest
 
 import drowsyalert.features.extra as extra_module
-from drowsyalert.features.extra import POSE_INDICES, POSE_POINTS, ExtraTracker, estimate_pose
+from drowsyalert.features.extra import (
+    POSE_INDICES,
+    POSE_POINTS,
+    CueTracker,
+    ExtraTracker,
+    estimate_pose,
+)
 from drowsyalert.types import FaceObservation
 from drowsyalert.utils.config import Config
 
@@ -127,3 +133,13 @@ def test_method_a_does_not_calculate_pose_evidence():
     result = ExtraTracker(Config(), "perclos").update(valid_observation(), 0.0, 640, 480)
     assert not result.head_pose_valid
     assert result.head_pose_reason == "Head-pose cue inactive for method"
+
+
+def test_cue_tracker_rejects_non_finite_and_non_increasing_timestamps():
+    tracker = CueTracker(Config(), "perclos-head-pose")
+    with pytest.raises(ValueError, match="finite"):
+        tracker.update(math.nan, valid=True, relative_pitch=0.0)
+    tracker.update(1.0, valid=True, relative_pitch=0.0)
+    for bad in (1.0, 0.5):
+        with pytest.raises(ValueError, match="strictly increasing"):
+            tracker.update(bad, valid=True, relative_pitch=0.0)

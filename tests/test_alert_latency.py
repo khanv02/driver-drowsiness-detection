@@ -152,3 +152,23 @@ def test_nonprimary_annotations_do_not_become_reference_events():
     assert result["event_metrics"]["tp"] == 0
     assert result["event_metrics"]["fp"] == 1
     assert result["event_metrics"]["recall"] is None
+
+
+def test_evaluator_accumulates_pre_first_frame_gaps_across_clips():
+    clips = [
+        run_record(
+            clip_id="clip-1",
+            frames=[{"timestamp": 0.5, "state": "NORMAL", "processing_ms": 10.0}],
+        ),
+        run_record(
+            clip_id="clip-2",
+            frames=[{"timestamp": 0.25, "state": "NORMAL", "processing_ms": 10.0}],
+        ),
+    ]
+    result = evaluate_method_runs(
+        "A", [], {"clip-1": 2.0, "clip-2": 2.0}, clips, protocol()
+    )
+    assert result["observation_failures"]["no_status_before_first_frame"] == {
+        "intervals": 2,
+        "seconds": pytest.approx(0.75),
+    }

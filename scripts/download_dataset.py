@@ -7,9 +7,10 @@ the dataset card.
 """
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
+
+from drowsyalert.utils.files import file_sha256
 
 CEW_PAGE = (
     "https://parnec.nuaa.edu.cn/_upload/tpl/02/db/731/template731/"
@@ -20,16 +21,10 @@ CEW_PAGE = (
 def archive_identity(path: Path) -> dict[str, str | int]:
     if not path.is_file():
         raise FileNotFoundError(f"Dataset archive not found: {path}")
-    digest = hashlib.sha256()
-    size = 0
-    with path.open("rb") as source:
-        while block := source.read(1024 * 1024):
-            size += len(block)
-            digest.update(block)
     return {
         "archive": path.name,
-        "bytes": size,
-        "sha256": digest.hexdigest(),
+        "bytes": path.stat().st_size,
+        "sha256": file_sha256(path),
         "source_page": CEW_PAGE,
         "action": (
             "Record this identity in docs/research/dataset-card.md; "

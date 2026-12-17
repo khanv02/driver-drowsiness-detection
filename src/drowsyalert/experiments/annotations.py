@@ -1,12 +1,11 @@
 """Strict temporal-reference annotations, independent of detector predictions."""
 
-import csv
-import hashlib
-import json
 import math
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Iterable, Mapping
+
+from drowsyalert.utils.files import canonical_sha256, read_csv_rows
 
 ANNOTATION_FIELDS = (
     "clip_id",
@@ -64,20 +63,18 @@ class Annotation:
 
 
 def load_annotations_csv(path: Path) -> list[Annotation]:
-    with path.open(newline="", encoding="utf-8-sig") as source:
-        reader = csv.DictReader(source)
-        if tuple(reader.fieldnames or ()) != ANNOTATION_FIELDS:
-            raise ValueError(f"Annotation columns must exactly match {ANNOTATION_FIELDS}")
-        rows = []
-        for line_number, row in enumerate(reader, start=2):
-            try:
-                row["start_seconds"] = float(row["start_seconds"])
-                row["end_seconds"] = float(row["end_seconds"])
-                rows.append(Annotation(**row))
-            except (TypeError, ValueError) as error:
-                raise ValueError(
-                    f"Invalid annotation at CSV line {line_number}: {error}"
-                ) from error
+    rows = []
+    for line_number, row in enumerate(
+        read_csv_rows(path, ANNOTATION_FIELDS, "Annotation"), start=2
+    ):
+        try:
+            row["start_seconds"] = float(row["start_seconds"])
+            row["end_seconds"] = float(row["end_seconds"])
+            rows.append(Annotation(**row))
+        except (TypeError, ValueError) as error:
+            raise ValueError(
+                f"Invalid annotation at CSV line {line_number}: {error}"
+            ) from error
     return rows
 
 
@@ -155,5 +152,4 @@ def annotation_manifest_sha256(annotations: Iterable[Annotation]) -> str:
         (row.as_dict() for row in annotations),
         key=lambda row: (row["clip_id"], row["start_seconds"], row["end_seconds"], row["label"]),
     )
-    canonical = json.dumps(serialized, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return canonical_sha256(serialized)

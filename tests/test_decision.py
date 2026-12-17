@@ -199,12 +199,21 @@ def test_method_c_consumes_only_valid_pose_evidence_in_combined_band():
         features(perclos=0.15),
         ExtraFeatures(head_down_seconds=1.5, head_down=True, head_pose_valid=True),
     )
+    boundary_alert = engine.decide(
+        EyeState.OPEN,
+        features(perclos=0.15),
+        ExtraFeatures(head_down_seconds=1.5 - 1e-12, head_down=True, head_pose_valid=True),
+    )
     assert (invalid.state, invalid.reason) == (
         AlertState.UNKNOWN,
         "Head-pose evidence unavailable: Pose unavailable",
     )
     assert insufficient.state == AlertState.NORMAL
     assert (alert.state, alert.reason) == (AlertState.ALERT, "PERCLOS + head down")
+    assert (boundary_alert.state, boundary_alert.reason) == (
+        AlertState.ALERT,
+        "PERCLOS + head down",
+    )
 
 
 @pytest.mark.parametrize("method", ["perclos-yawn", "perclos-head-pose"])

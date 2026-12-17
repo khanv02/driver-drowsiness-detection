@@ -1,7 +1,6 @@
 """Versioned, privacy-safe records for reproducible experiment runs."""
 
 import csv
-import hashlib
 import json
 import math
 import platform
@@ -10,6 +9,9 @@ from copy import deepcopy
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Iterable, Mapping
+
+from drowsyalert.utils.files import canonical_sha256 as canonical_sha256
+from drowsyalert.utils.files import write_json as write_json
 
 SCHEMA_VERSION = 1
 RAW_FRAME_KEYS = {"image", "raw_frame", "frame_data", "pixels"}
@@ -56,18 +58,6 @@ FRAME_FIELDS = (
     "reason",
     "processing_ms",
 )
-
-
-def canonical_sha256(value: Any) -> str:
-    encoded = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
-    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
-
-
-def write_json(path: Path, value: Any, *, overwrite: bool = False) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w" if overwrite else "x", encoding="utf-8", newline="\n") as destination:
-        json.dump(value, destination, indent=2, sort_keys=True, allow_nan=False)
-        destination.write("\n")
 
 
 def _assert_json_safe(value: Any, location: str = "record") -> None:

@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Callable, Iterable, Mapping
 
 from drowsyalert.experiments.records import canonical_sha256, read_run_record, write_json
+from drowsyalert.utils.files import is_sha256_hex
 
 EXPECTED_METHODS = (
     ("A", "perclos", None),
@@ -128,8 +129,7 @@ def validate_batch_plan(plan: BatchPlan) -> None:
             not clip.clip_id
             or not clip.relative_path
             or Path(clip.relative_path).is_absolute()
-            or len(clip.sha256) != 64
-            or any(character not in "0123456789abcdef" for character in clip.sha256)
+            or not is_sha256_hex(clip.sha256)
             or not math.isfinite(clip.duration_seconds)
             or clip.duration_seconds <= 0
         ):

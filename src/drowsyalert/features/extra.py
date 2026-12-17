@@ -68,6 +68,10 @@ class CueTracker:
         relative_pitch: float | None = None,
         reason: str = "",
     ) -> ExtraFeatures:
+        if not math.isfinite(timestamp):
+            raise ValueError("Extra-feature timestamp must be finite")
+        if self.last_time is not None and timestamp <= self.last_time:
+            raise ValueError("Extra-feature timestamp must be strictly increasing")
         gap = (
             self.last_time is not None and timestamp - self.last_time > self.config.max_gap_seconds
         )
@@ -140,10 +144,6 @@ class ExtraTracker:
     def update(
         self, observation: FaceObservation, timestamp: float, width: int, height: int
     ) -> ExtraFeatures:
-        if not math.isfinite(timestamp):
-            raise ValueError("Extra-feature timestamp must be finite")
-        if self.cues.last_time is not None and timestamp <= self.cues.last_time:
-            raise ValueError("Extra-feature timestamp must be strictly increasing")
         if self.method == "perclos-yawn":
             return self._update_yawn(observation, timestamp)
         if self.method == "perclos-head-pose":

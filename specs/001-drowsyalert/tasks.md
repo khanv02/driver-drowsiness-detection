@@ -4,6 +4,24 @@
 **Basis**: SRS `spec.md`, current repository root, and the seven workstreams in the task request.
 **Plan status**: The project owner approved `spec.md`, `plan.md`, Constitution v1.0.0, and the available Project 12 source on 2026-10-26. CEW and NITYMED are the selected data paths; Protocol v1.1 is approved. Final temporal annotations, validation-only threshold freeze, held-out review/scoring, and manual webcam/audio acceptance remain open. The dirty Git baseline must be reviewed before branch or commit operations.
 
+## MVP Active Queue (19 open tasks to finish Project #12)
+
+Only **19 of 177** tasks remain open. Execute in this order without changing frozen Protocol v1.1 or adding scope:
+
+1. **Live hardware gate (G4 — independent of G6):**
+   - `T-018`: Run manual Windows webcam + speaker acceptance (`--camera 0` and `--mute`) and log hardware specs/behavior.
+2. **Research evaluation gates (G6 — sequential):**
+   - `T-139` -> `T-024`: Validate annotation manifest, split isolation, condition tags, and SHA-256 hashes.
+   - `T-158`: Run validation replay sweep (`T-157` ready) and freeze one config before touching test clips.
+   - `T-159`: Complete blind review of the 26 held-out test clips (no model predictions viewed).
+   - `T-148`: Run non-claim validation pilot to verify end-to-end batch + evaluator integration.
+   - `T-149` -> `T-027`: Execute A/B/C once on the 26 frozen test clips and export audited tables.
+3. **Final delivery gates (G7 — after G6 passes):**
+   - `T-165` -> `T-028`: Final Ruff + pytest regression run after G6.
+   - `T-166`, `T-167` -> `T-029`: Build and audit `docs/project/requirement-coverage.md`.
+   - `T-168`, `T-169` -> `T-030`: Reconcile README/data/model docs and verify clean-environment commands.
+   - `T-170`, `T-171` -> `T-031`: Generate deterministic report tables/figures and audit final deliverables.
+
 ## How to execute this task list
 
 Each T-task below is a parent work package. Before starting one, split it into leaf tasks that change one behavior or one artifact at a time; aim for a task that can be implemented, verified, and reviewed in one focused Codex session. Add leaf tasks to the active phase with stable IDs before implementation, and check the parent only after all its leaf tasks pass their acceptance checks. Do not pre-decompose later research decisions into guessed implementation details. “Tests” means tests or observable checks are part of the task, not a separate end-only activity. Data collection and research protocol tasks are labelled **Research/Data** and must be completed by an authorized human with consent and provenance records. Do not check off a task solely because a corresponding file or scaffold already exists; verify behavior against its acceptance evidence.

@@ -1,15 +1,18 @@
 """Read-only NITYMED inventory and privacy-safe manifest records."""
 
-import csv
-import hashlib
-import json
 import math
 from dataclasses import asdict, dataclass
 from datetime import date
 from pathlib import Path
 from typing import Callable, Iterable
 
-from drowsyalert.utils.files import file_sha256
+from drowsyalert.utils.files import (
+    canonical_sha256,
+    file_sha256,
+    is_sha256_hex,
+    read_csv_rows,
+    write_csv_rows,
+)
 
 VIDEO_MANIFEST_FIELDS = (
     "clip_id",
@@ -114,7 +117,7 @@ def build_nitymed_manifest(
         clip_ids.add(clip_id)
 
         digest = hash_file(path)
-        if len(digest) != 64 or any(character not in "0123456789abcdef" for character in digest):
+        if not is_sha256_hex(digest):
             raise ValueError(f"Invalid SHA-256 for {relative.as_posix()}")
         previous = content_hashes.setdefault(digest, clip_id)
         if previous != clip_id:
@@ -150,49 +153,40 @@ def build_nitymed_manifest(
 
 def video_manifest_sha256(rows: Iterable[VideoManifestRow]) -> str:
     serialized = sorted((row.as_dict() for row in rows), key=lambda row: row["clip_id"])
-    canonical = json.dumps(serialized, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return canonical_sha256(serialized)
 
 
 def write_video_manifest(
     path: Path, rows: Iterable[VideoManifestRow], *, overwrite: bool = False
 ) -> None:
     serialized = sorted(rows, key=lambda row: row.clip_id)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    mode = "w" if overwrite else "x"
-    with path.open(mode, newline="", encoding="utf-8") as destination:
-        writer = csv.DictWriter(destination, fieldnames=VIDEO_MANIFEST_FIELDS)
-        writer.writeheader()
-        for row in serialized:
-            writer.writerow(row.as_dict())
+    write_csv_rows(path, VIDEO_MANIFEST_FIELDS, serialized, overwrite=overwrite)
 
 
 def load_video_manifest(path: Path) -> list[VideoManifestRow]:
-    with path.open(newline="", encoding="utf-8-sig") as source:
-        reader = csv.DictReader(source)
-        if tuple(reader.fieldnames or ()) != VIDEO_MANIFEST_FIELDS:
-            raise ValueError("Video manifest columns do not match the versioned contract")
-        rows = []
-        for line_number, row in enumerate(reader, start=2):
-            try:
-                rows.append(
-                    VideoManifestRow(
-                        **{
-                            **row,
-                            "duration_seconds": float(row["duration_seconds"]),
-                            "fps": float(row["fps"]),
-                            "width": int(row["width"]),
-                            "height": int(row["height"]),
-                            "frame_count": int(row["frame_count"]),
-                            "size_bytes": int(row["size_bytes"]),
-                            "decodable": row["decodable"].casefold() == "true",
-                        }
-                    )
+    rows = []
+    for line_number, row in enumerate(
+        read_csv_rows(path, VIDEO_MANIFEST_FIELDS, "Video manifest"), start=2
+    ):
+        try:
+            rows.append(
+                VideoManifestRow(
+                    **{
+                        **row,
+                        "duration_seconds": float(row["duration_seconds"]),
+                        "fps": float(row["fps"]),
+                        "width": int(row["width"]),
+                        "height": int(row["height"]),
+                        "frame_count": int(row["frame_count"]),
+                        "size_bytes": int(row["size_bytes"]),
+                        "decodable": row["decodable"].casefold() == "true",
+                    }
                 )
-            except (TypeError, ValueError) as error:
-                raise ValueError(
-                    f"Invalid video manifest at CSV line {line_number}: {error}"
-                ) from error
+            )
+        except (TypeError, ValueError) as error:
+            raise ValueError(
+                f"Invalid video manifest at CSV line {line_number}: {error}"
+            ) from error
     if not rows:
         raise ValueError("Video manifest is empty")
     return sorted(rows, key=lambda item: item.clip_id)

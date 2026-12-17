@@ -19,7 +19,7 @@ from drowsyalert.models.eye_cnn import (
     resolve_device,
     save_checkpoint,
 )
-from drowsyalert.utils.files import file_sha256
+from drowsyalert.utils.files import file_sha256, write_json
 
 
 def set_determinism(seed: int) -> None:
@@ -129,9 +129,7 @@ def train(
         "validation_images": len(validation_data),
         "augmentation": "brightness 0.8-1.2; rotation -8..8 degrees; train only",
     }
-    (output / "run_config.json").write_text(
-        json.dumps(run_config, indent=2) + "\n", encoding="utf-8"
-    )
+    write_json(output / "run_config.json", run_config, overwrite=True)
 
     for epoch in range(1, epochs + 1):
         model.train()
@@ -175,9 +173,7 @@ def train(
             stale += 1
             if stale >= patience:
                 break
-    (output / "history.json").write_text(
-        json.dumps(history, indent=2) + "\n", encoding="utf-8"
-    )
+    write_json(output / "history.json", history, overwrite=True)
     return {
         "selected_by": "validation_macro_f1",
         "best_epoch": best_epoch,
