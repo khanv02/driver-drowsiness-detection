@@ -1,27 +1,30 @@
-# Validation-selected candidate configuration for NITYMED A/B/C comparison (T-158).
-# Selected via offline replay sweep (sweep-v1.1.json, candidate cfg-fdfceb765c2df9b0)
-# on the 12 reviewed validation clips only (min_coverage >= 0.85, max mean_f1).
+# Validation-selected candidate configuration for the NITYMED A/B/C comparison (T-158).
+# Selected by a 2-stage offline replay sweep over the 12 reviewed validation clips only:
+#   Stage 1 (sweep-v1.1-stage1.json, 150 candidates) -> base cfg-627e2569290fb5a8
+#   Stage 2 (sweep-v1.1-stage2.json, 144 candidates) -> selected cfg-2968adb87a17c8fd
+# Filters: min_coverage >= 0.85, max FA/valid hour <= 60, TP > 0; rank by mean F1,
+# then mean A/B/C primary system accuracy, then lowest max FA/valid hour.
 # Status: pending user review/freeze for T-158; NOT a held-out test claim.
-# Held-out test clips (26 clips) remain untouched and must never be used for tuning.
+# The 26 held-out test clips were never inspected, run, or used for tuning.
 face_model: models/pretrained/face_landmarker.task
 checkpoint: models/checkpoints/eye_cnn.pt
 ear_threshold: 0.18
-closed_seconds: 1.5
+closed_seconds: 2.0
 cooldown_seconds: 5.0
 max_gap_seconds: 0.25
 window_seconds: 60.0
 min_valid_seconds: 10.0
 min_coverage: 0.5
-perclos_threshold: 0.20
-combined_perclos_threshold: 0.10
+perclos_threshold: 0.40
+combined_perclos_threshold: 0.15
 cnn_threshold: 0.5
 cnn_uncertainty_margin: 0.1
-yawn_threshold: 0.6
+yawn_threshold: 0.35
 yawn_seconds: 1.5
 yawn_count: 2
 # A numeric reference is mandatory for reproducible method-C replay.
 head_pose_reference_degrees: 0.0
-head_down_degrees: 20.0
-head_down_seconds: 1.5
+head_down_degrees: 12.0
+head_down_seconds: 1.0
 width: 640
 height: 480

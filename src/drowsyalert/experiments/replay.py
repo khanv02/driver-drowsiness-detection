@@ -3,6 +3,7 @@
 import itertools
 import math
 import statistics
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass, fields, replace
 from pathlib import Path
 from typing import Iterable, Iterator, Mapping
@@ -45,6 +46,43 @@ DEFAULT_SWEEP_AXES = (
 
 def default_sweep_axes() -> tuple[SweepAxis, ...]:
     return DEFAULT_SWEEP_AXES
+
+
+_INT_CONFIG_FIELDS = frozenset({"width", "height", "yawn_count"})
+_STR_CONFIG_FIELDS = frozenset({"face_model", "checkpoint"})
+
+
+def parse_sweep_axis(spec: str) -> SweepAxis:
+    """Parse a CLI sweep axis specification of the form ``field=v1,v2,...``."""
+    if "=" not in spec:
+        raise ValueError(f"Sweep axis must use field=v1,v2,... syntax: {spec!r}")
+    field_name, raw_values = spec.split("=", 1)
+    field_name = field_name.strip()
+    known_fields = {field.name for field in fields(Config)}
+    if field_name not in known_fields:
+        raise ValueError(f"Unknown sweep field: {field_name}")
+    if field_name in _STR_CONFIG_FIELDS:
+        raise ValueError(f"Sweep axis must target a numeric Config field: {field_name}")
+    tokens = [token.strip() for token in raw_values.split(",")]
+    if not tokens or any(not token for token in tokens):
+        raise ValueError(f"Sweep axis has empty value in {spec!r}")
+    parsed: list[float | int] = []
+    for token in tokens:
+        if field_name in _INT_CONFIG_FIELDS:
+            try:
+                value: float | int = int(token)
+            except ValueError as error:
+                raise ValueError(f"Expected integer value for {field_name}: {token!r}") from error
+        else:
+            try:
+                number = float(token)
+            except ValueError as error:
+                raise ValueError(f"Expected numeric value for {field_name}: {token!r}") from error
+            if not math.isfinite(number):
+                raise ValueError(f"Expected finite value for {field_name}: {token!r}")
+            value = number
+        parsed.append(value)
+    return SweepAxis(field_name, tuple(parsed))
 
 
 def iter_sweep_configs(
@@ -231,6 +269,55 @@ def evaluate_replay_candidate(
     return results
 
 
+_SWEEP_WORKER_STATE: dict = {}
+
+
+def _init_sweep_worker(
+    plan: BatchPlan,
+    output_root: Path,
+    rows: list[Annotation],
+    protocol: EvaluationProtocol,
+) -> None:
+    _SWEEP_WORKER_STATE["plan"] = plan
+    _SWEEP_WORKER_STATE["records_by_method"] = load_replay_records(plan, output_root)
+    _SWEEP_WORKER_STATE["rows"] = rows
+    _SWEEP_WORKER_STATE["protocol"] = protocol
+
+
+def _eval_sweep_worker(item: tuple[int, Config]) -> dict:
+    index, config = item
+    return _build_candidate_entry(
+        index,
+        config,
+        _SWEEP_WORKER_STATE["plan"],
+        _SWEEP_WORKER_STATE["records_by_method"],
+        _SWEEP_WORKER_STATE["rows"],
+        _SWEEP_WORKER_STATE["protocol"],
+    )
+
+
+def _build_candidate_entry(
+    index: int,
+    config: Config,
+    plan: BatchPlan,
+    records_by_method: Mapping[str, Iterable[Mapping]],
+    rows: list[Annotation],
+    protocol: EvaluationProtocol,
+) -> dict:
+    methods = evaluate_replay_candidate(
+        plan, records_by_method, rows, protocol, config
+    )
+    candidate_sha256 = config_sha256(config)
+    return {
+        "index": index,
+        "candidate_id": f"cfg-{candidate_sha256[:16]}",
+        "config": asdict(config),
+        "config_sha256": candidate_sha256,
+        "methods": methods,
+        "aggregate": _aggregate(methods),
+    }
+
+
 def run_validation_sweep(
     plan: BatchPlan,
     *,
@@ -240,8 +327,11 @@ def run_validation_sweep(
     base_config: Config | None = None,
     axes: Iterable[SweepAxis] | None = None,
     max_candidates: int = DEFAULT_MAX_CANDIDATES,
+    workers: int = 1,
 ) -> dict:
     """Evaluate a bounded configuration grid over stored validation observations only."""
+    if workers < 1:
+        raise ValueError("workers must be positive")
     _require_validation_plan(plan)
     durations = {clip.clip_id: clip.duration_seconds for clip in plan.clips}
     rows = list(annotations)
@@ -263,22 +353,21 @@ def run_validation_sweep(
     if not configs:
         raise ValueError("The bounded sweep produced no valid configuration")
 
-    candidates = []
-    for index, config in enumerate(configs, start=1):
-        methods = evaluate_replay_candidate(
-            plan, records_by_method, rows, protocol, config
-        )
-        candidate_sha256 = config_sha256(config)
-        candidates.append(
-            {
-                "index": index,
-                "candidate_id": f"cfg-{candidate_sha256[:16]}",
-                "config": asdict(config),
-                "config_sha256": candidate_sha256,
-                "methods": methods,
-                "aggregate": _aggregate(methods),
-            }
-        )
+    if workers == 1 or len(configs) <= 1:
+        candidates = [
+            _build_candidate_entry(index, config, plan, records_by_method, rows, protocol)
+            for index, config in enumerate(configs, start=1)
+        ]
+    else:
+        worker_count = min(workers, len(configs))
+        with ProcessPoolExecutor(
+            max_workers=worker_count,
+            initializer=_init_sweep_worker,
+            initargs=(plan, output_root, rows, protocol),
+        ) as pool:
+            candidates = list(
+                pool.map(_eval_sweep_worker, enumerate(configs, start=1), chunksize=2)
+            )
     result = {
         "schema_version": 1,
         "partition": "validation",

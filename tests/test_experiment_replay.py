@@ -20,6 +20,7 @@ from drowsyalert.experiments.replay import (
     SweepAxis,
     config_sha256,
     iter_sweep_configs,
+    parse_sweep_axis,
     replay_run_record,
     run_validation_sweep,
 )
@@ -333,3 +334,116 @@ def test_validation_sweep_refuses_test_plans_and_test_annotations(tmp_path):
             protocol=protocol,
             base_config=config,
         )
+
+
+def test_parse_sweep_axis_handles_float_int_and_rejects_invalid_specs():
+    assert parse_sweep_axis("ear_threshold=0.14, 0.16") == SweepAxis(
+        "ear_threshold", (0.14, 0.16)
+    )
+    axis = parse_sweep_axis("yawn_count=1,2")
+    assert axis == SweepAxis("yawn_count", (1, 2))
+    assert all(isinstance(item, int) for item in axis.values)
+
+    for bad in (
+        "ear_threshold",
+        "unknown_field=1.0",
+        "face_model=a,b",
+        "ear_threshold=",
+        "ear_threshold=nan",
+        "yawn_count=1.5",
+    ):
+        with pytest.raises(ValueError):
+            parse_sweep_axis(bad)
+
+
+def test_replay_validation_sweep_cli_supports_base_config_and_axes(
+    tmp_path, monkeypatch
+):
+    import sys
+
+    import yaml
+
+    from scripts.replay_validation_sweep import main as sweep_cli_main
+
+    base = make_config(
+        window_seconds=2.0,
+        min_valid_seconds=0.5,
+        min_coverage=0.5,
+        closed_seconds=1.5,
+        perclos_threshold=0.25,
+    )
+    base_yaml = tmp_path / "base.yaml"
+    base_yaml.write_text(yaml.safe_dump(asdict(base), sort_keys=True), encoding="utf-8")
+
+    plan = build_batch_plan(
+        dataset_id="dataset-v1",
+        split_id="split-v1",
+        manifest_sha256="b" * 64,
+        code_revision="abc123",
+        random_seed=42,
+        partition="validation",
+        eye_source="landmark_ear",
+        resolved_config=asdict(make_config(window_seconds=60.0)),
+        clips=[BatchClip("clip-1", "clip.mp4", "a" * 64, 2.0, "validation")],
+    )
+    plan_path = tmp_path / "batch-plan.json"
+    plan_path.write_text(json.dumps(plan.as_dict()), encoding="utf-8")
+
+    frames = open_frames(20, mar=0.8, pitch=25.0)
+    for method_id in METHODS:
+        write_run_record(
+            tmp_path / "runs" / method_id / "clip-1.json",
+            make_record(base, frames, method_id),
+        )
+
+    ann_path = tmp_path / "annotations.csv"
+    ann_path.write_text(
+        "clip_id,subject_group,session_group,split,start_seconds,end_seconds,label,"
+        "annotation_source,annotator_id,adjudication,confidence,glasses,lighting,head_movement\n"
+        "clip-1,g1,s1,validation,0.5,1.0,microsleep,independent_human_review,"
+        "rev-1,single_reviewer,not_provided,unknown,unknown,unknown\n",
+        encoding="utf-8",
+    )
+    out_path = tmp_path / "sweep.json"
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "replay_validation_sweep.py",
+            "--plan",
+            str(plan_path),
+            "--annotations",
+            str(ann_path),
+            "--output",
+            str(out_path),
+            "--base-config",
+            str(base_yaml),
+            "--axis",
+            "ear_threshold=0.14,0.18",
+            "--axis",
+            "yawn_count=1,2",
+            "--early-tolerance",
+            "1.0",
+            "--late-tolerance",
+            "2.0",
+            "--bin-seconds",
+            "1.0",
+            "--positive-fraction",
+            "0.5",
+            "--reference-label",
+            "microsleep",
+        ],
+    )
+    assert sweep_cli_main() == 0
+
+    payload = json.loads(out_path.read_text(encoding="utf-8"))
+    assert payload["base_config"]["perclos_threshold"] == pytest.approx(0.25)
+    assert payload["search_space"]["generated_candidates"] == 4
+    assert [axis["field"] for axis in payload["search_space"]["axes"]] == [
+        "ear_threshold",
+        "yawn_count",
+    ]
+    assert {c["config"]["yawn_count"] for c in payload["candidates"]} == {1, 2}
+    assert {c["config"]["ear_threshold"] for c in payload["candidates"]} == {0.14, 0.18}
+    assert all(isinstance(c["config"]["yawn_count"], int) for c in payload["candidates"])
