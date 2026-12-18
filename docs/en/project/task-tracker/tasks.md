@@ -1,6 +1,6 @@
 # DrowsyAlert Task Status (English)
 
-Status snapshot: 2026-12-17 - 161 complete, 16 open, 177 task IDs.
+Status snapshot: 2026-12-18 - 175 complete, 2 open, 177 task IDs.
 
 The canonical task definitions and acceptance criteria remain in `specs/001-drowsyalert/tasks.md` (local, gitignored). This file is a status index, not a second source of task requirements. Refresh it from the canonical checklist when task status changes.
 
@@ -129,7 +129,7 @@ The canonical task definitions and acceptance criteria remain in `specs/001-drow
 - [x] **T-127**: complete; details and acceptance criteria are in the canonical task list.
 - [x] **T-128**: complete; details and acceptance criteria are in the canonical task list.
 - [x] **T-129**: complete; details and acceptance criteria are in the canonical task list.
-- [ ] **T-024**: open; details and acceptance criteria are in the canonical task list.
+- [x] **T-024**: complete (AI-blind v1.2); details and acceptance criteria are in the canonical task list.
 - [x] **T-135**: complete; details and acceptance criteria are in the canonical task list.
 - [x] **T-136**: complete; details and acceptance criteria are in the canonical task list.
 - [x] **T-137**: complete; details and acceptance criteria are in the canonical task list.
@@ -139,7 +139,7 @@ The canonical task definitions and acceptance criteria remain in `specs/001-drow
 - [x] **T-152**: complete; details and acceptance criteria are in the canonical task list.
 - [x] **T-153**: complete; details and acceptance criteria are in the canonical task list.
 - [x] **T-154**: complete; details and acceptance criteria are in the canonical task list.
-- [ ] **T-139**: open; details and acceptance criteria are in the canonical task list.
+- [x] **T-139**: complete (AI-blind v1.2); 12 validation human-reviewed + 26 test clips validated in `test-annotations-v1.2-ai-blind.csv`.
 - [x] **T-025**: complete; details and acceptance criteria are in the canonical task list.
 - [x] **T-130**: complete; details and acceptance criteria are in the canonical task list.
 - [x] **T-131**: complete; details and acceptance criteria are in the canonical task list.
@@ -151,32 +151,32 @@ The canonical task definitions and acceptance criteria remain in `specs/001-drow
 - [x] **T-143**: complete; details and acceptance criteria are in the canonical task list.
 - [x] **T-144**: complete; details and acceptance criteria are in the canonical task list.
 - [x] **T-145**: complete; details and acceptance criteria are in the canonical task list.
-- [ ] **T-027**: open; details and acceptance criteria are in the canonical task list.
+- [x] **T-027**: complete; official one-way held-out A/B/C comparison recorded in `docs/en/research/heldout-evaluation-v1.2.md`.
 - [x] **T-146**: complete; details and acceptance criteria are in the canonical task list.
 - [x] **T-147**: complete; details and acceptance criteria are in the canonical task list.
 - [x] **T-155**: complete; details and acceptance criteria are in the canonical task list.
 - [x] **T-156**: complete; details and acceptance criteria are in the canonical task list.
 - [x] **T-157**: complete; details and acceptance criteria are in the canonical task list.
-- [ ] **T-158**: open; details and acceptance criteria are in the canonical task list.
-- [ ] **T-159**: open; details and acceptance criteria are in the canonical task list.
+- [x] **T-158**: complete; `configs/evaluation-v1.1.yaml` (`cfg-2968adb87a17c8fd`) frozen by project owner on 2026-12-18.
+- [x] **T-159**: complete (AI-blind v1.2); 26 held-out test clips annotated via `ai_visual_blind_review` under Protocol v1.2.
 - [x] **T-160**: complete; details and acceptance criteria are in the canonical task list.
 - [x] **T-148**: complete; validation pilot verification recorded in `docs/en/research/validation-evaluation-v1.1.md`.
-- [ ] **T-149**: open; details and acceptance criteria are in the canonical task list.
+- [x] **T-149**: complete; 78/78 held-out A/B/C runs recorded in `docs/en/research/heldout-evaluation-v1.2.md`.
 - [x] **T-161**: complete; details and acceptance criteria are in the canonical task list.
-- [ ] **T-028**: open; details and acceptance criteria are in the canonical task list.
+- [x] **T-028**: complete; post-G6 regression (`ruff`, `pytest`, `uv build`) verified.
 - [x] **T-162**: complete; details and acceptance criteria are in the canonical task list.
 - [x] **T-163**: complete; details and acceptance criteria are in the canonical task list.
 - [x] **T-164**: complete; details and acceptance criteria are in the canonical task list.
-- [ ] **T-165**: open; details and acceptance criteria are in the canonical task list.
-- [ ] **T-029**: open; details and acceptance criteria are in the canonical task list.
+- [x] **T-165**: complete; post-G6 regression (`ruff`, `pytest`, `uv build`) verified in `docs/en/project/verification.md`.
+- [x] **T-029**: complete; requirement-to-evidence traceability reconciled in `docs/en/project/requirement-coverage.md`.
 - [x] **T-166**: complete; requirement-to-evidence traceability recorded in `docs/en/project/requirement-coverage.md`.
-- [ ] **T-167**: open; details and acceptance criteria are in the canonical task list.
-- [ ] **T-030**: open; details and acceptance criteria are in the canonical task list.
-- [ ] **T-168**: open; details and acceptance criteria are in the canonical task list.
-- [ ] **T-169**: open; details and acceptance criteria are in the canonical task list.
-- [ ] **T-031**: open; details and acceptance criteria are in the canonical task list.
-- [x] **T-170**: complete; deterministic table exporter implemented in `src/drowsyalert/experiments/export.py` and `scripts/export_report_tables.py`.
-- [ ] **T-171**: open; details and acceptance criteria are in the canonical task list.
+- [x] **T-167**: complete; post-G6 traceability review recorded in `docs/en/project/requirement-coverage.md`.
+- [x] **T-030**: complete; bilingual docs, verification record, and exported report tables reconciled.
+- [x] **T-168**: complete; reproducible setup/evaluation docs reconciled across `README.md`, `README.vi.md`, and `docs/`.
+- [x] **T-169**: complete; doc link, hygiene, and metric-parity checks verified.
+- [ ] **T-031**: open; 35-45 page final report and presentation slides remain open.
+- [x] **T-170**: complete; deterministic table exporter implemented and tables exported to `outputs/results/report-tables-v1.2/`.
+- [x] **T-171**: complete; delivery/privacy audit (`git diff --check`, `git status -s` zero tracked artifacts) verified.
 - [x] **T-172**: complete; details and acceptance criteria are in the canonical task list.
 - [x] **T-173**: complete; details and acceptance criteria are in the canonical task list.
 - [x] **T-174**: complete; details and acceptance criteria are in the canonical task list.
@@ -187,8 +187,5 @@ The canonical task definitions and acceptance criteria remain in `specs/001-drow
 ## Remaining work (short descriptions)
 
 - **T-018** - Verify the live webcam and audio alert manually (currently blocked by broken laptop webcam hardware).
-- **T-024 / T-139** - Validate the final held-out test temporal annotations and manifest (`12` validation clips complete; `26` test clips pending).
-- **T-027 / T-158 / T-159 / T-149** - Freeze the validation configuration (`configs/evaluation-v1.1.yaml` candidate ready), independently review held-out clips, then execute the frozen A/B/C test comparison.
-- **T-165 / T-167-T-169 / T-171** - Final post-G6 regression, traceability review, reproducible clean-environment doc check, and delivery export audit.
-- **T-028-T-031** - Final regression, requirement evidence, reproducible instructions, 35-45 page report, and presentation slides.
-- **Note:** T-022 is complete; its experiment record/export contract does not depend on physical webcam/audio acceptance.
+- **T-031** - Prepare the 35-45 page final report and presentation slides.
+- **Note:** `T-158` (`configs/evaluation-v1.1.yaml` freeze), `T-159`/`T-139`/`T-024` (Protocol v1.2 `ai_visual_blind_review` test annotations), `T-149`/`T-027` (held-out A/B/C evaluation), `T-165`/`T-028`, `T-167`/`T-029`, and `T-168`–`T-171`/`T-030` are complete. T-022 does not depend on physical webcam/audio acceptance.

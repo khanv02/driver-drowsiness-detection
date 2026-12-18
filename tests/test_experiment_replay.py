@@ -447,3 +447,76 @@ def test_replay_validation_sweep_cli_supports_base_config_and_axes(
     assert {c["config"]["yawn_count"] for c in payload["candidates"]} == {1, 2}
     assert {c["config"]["ear_threshold"] for c in payload["candidates"]} == {0.14, 0.18}
     assert all(isinstance(c["config"]["yawn_count"], int) for c in payload["candidates"])
+
+
+def test_validation_sweep_multiprocess_matches_single_worker(tmp_path):
+    config = make_config(
+        window_seconds=2.0,
+        min_valid_seconds=0.5,
+        min_coverage=0.5,
+        closed_seconds=1.5,
+    )
+    plan = build_batch_plan(
+        dataset_id="dataset-v1",
+        split_id="split-v1",
+        manifest_sha256="b" * 64,
+        code_revision="abc123",
+        random_seed=42,
+        partition="validation",
+        eye_source="landmark_ear",
+        resolved_config=asdict(config),
+        clips=[BatchClip("clip-1", "clip.mp4", "a" * 64, 2.0, "validation")],
+    )
+    frames = open_frames(20, mar=0.8, pitch=25.0)
+    for method_id in METHODS:
+        write_run_record(
+            tmp_path / "runs" / method_id / "clip-1.json",
+            make_record(config, frames, method_id),
+        )
+    annotations = [
+        Annotation(
+            clip_id="clip-1",
+            subject_group="group-1",
+            session_group="session-1",
+            split="validation",
+            start_seconds=0.5,
+            end_seconds=1.0,
+            label="microsleep",
+            annotation_source="independent_human_review",
+            annotator_id="reviewer-1",
+            adjudication="single_reviewer",
+            confidence="not_provided",
+            glasses="unknown",
+            lighting="unknown",
+            head_movement="unknown",
+        )
+    ]
+    protocol = EvaluationProtocol(
+        early_tolerance=1.0,
+        late_tolerance=2.0,
+        bin_seconds=1.0,
+        positive_fraction=0.5,
+        reference_labels=frozenset({"microsleep"}),
+    )
+    single = run_validation_sweep(
+        plan,
+        output_root=tmp_path,
+        annotations=annotations,
+        protocol=protocol,
+        base_config=config,
+        axes=(SweepAxis("ear_threshold", (0.18, 0.24)),),
+        max_candidates=2,
+        workers=1,
+    )
+    parallel = run_validation_sweep(
+        plan,
+        output_root=tmp_path,
+        annotations=annotations,
+        protocol=protocol,
+        base_config=config,
+        axes=(SweepAxis("ear_threshold", (0.18, 0.24)),),
+        max_candidates=2,
+        workers=2,
+    )
+    assert parallel["sweep_sha256"] == single["sweep_sha256"]
+    assert parallel["candidates"] == single["candidates"]

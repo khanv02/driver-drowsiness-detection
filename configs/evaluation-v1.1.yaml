@@ -4,7 +4,7 @@
 #   Stage 2 (sweep-v1.1-stage2.json, 144 candidates) -> selected cfg-2968adb87a17c8fd
 # Filters: min_coverage >= 0.85, max FA/valid hour <= 60, TP > 0; rank by mean F1,
 # then mean A/B/C primary system accuracy, then lowest max FA/valid hour.
-# Status: pending user review/freeze for T-158; NOT a held-out test claim.
+# Status: FROZEN by project owner on 2026-12-18 for T-158; evaluated under Protocol v1.2
 # The 26 held-out test clips were never inspected, run, or used for tuning.
 face_model: models/pretrained/face_landmarker.task
 checkpoint: models/checkpoints/eye_cnn.pt

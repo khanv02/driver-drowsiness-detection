@@ -342,7 +342,6 @@ def run_validation_sweep(
         base_config = Config(**plan.shared_config)
     base_config.validate()
     selected_axes = default_sweep_axes() if axes is None else tuple(axes)
-    records_by_method = load_replay_records(plan, output_root)
     configs = list(
         iter_sweep_configs(
             base_config,
@@ -354,6 +353,7 @@ def run_validation_sweep(
         raise ValueError("The bounded sweep produced no valid configuration")
 
     if workers == 1 or len(configs) <= 1:
+        records_by_method = load_replay_records(plan, output_root)
         candidates = [
             _build_candidate_entry(index, config, plan, records_by_method, rows, protocol)
             for index, config in enumerate(configs, start=1)

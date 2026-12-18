@@ -33,12 +33,13 @@ Language: **English** | [Tiếng Việt](../vi/README.md)
 
 - [CEW eye-state dataset card](research/dataset-card.md)
 - [NITYMED dataset card](research/nitymed-dataset-card.md)
-- [Temporal evaluation protocol v1.1](research/evaluation-protocol.md)
+- [Temporal evaluation protocol (v1.1 / v1.2)](research/evaluation-protocol.md)
 - [Evaluation metrics](research/evaluation-metrics.md)
 - [NITYMED evaluation split v1.1](research/evaluation-split-v1.1.md)
 - [Experiment record contract](research/experiment-records.md)
 - [Four-clip pipeline pilot](research/pilot-evaluation.md)
 - [NITYMED validation results v1.1](research/validation-evaluation-v1.1.md)
+- [NITYMED held-out results v1.2](research/heldout-evaluation-v1.2.md)
 - [Annotation template schema (CSV)](research/annotation-template.csv)
 
 *Note: Canonical SDD/plan/tasks artifacts in `specs/001-drowsyalert/` are kept locally and ignored by Git; keep English and Vietnamese tracked docs synchronized.*

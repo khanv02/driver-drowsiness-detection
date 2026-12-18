@@ -33,12 +33,13 @@ Ngôn ngữ: [English](../en/README.md) | **Tiếng Việt**
 
 - [Thẻ dataset CEW](research/dataset-card.md)
 - [Thẻ dataset NITYMED](research/nitymed-dataset-card.md)
-- [Protocol đánh giá theo thời gian v1.1](research/evaluation-protocol.md)
+- [Protocol đánh giá theo thời gian (v1.1 / v1.2)](research/evaluation-protocol.md)
 - [Metric đánh giá](research/evaluation-metrics.md)
 - [Split đánh giá NITYMED v1.1](research/evaluation-split-v1.1.md)
 - [Quy ước hồ sơ thí nghiệm](research/experiment-records.md)
 - [Đánh giá pilot 4 clip](research/pilot-evaluation.md)
 - [Kết quả validation NITYMED v1.1](research/validation-evaluation-v1.1.md)
+- [Kết quả held-out NITYMED v1.2](research/heldout-evaluation-v1.2.md)
 - [Giải thích schema chú thích](research/annotation-template.md) (schema CSV gốc tại [annotation-template.csv](../en/research/annotation-template.csv))
 
 *Lưu ý: Các file SDD/plan/tasks gốc trong `specs/001-drowsyalert/` được lưu cục bộ và đã đưa vào `.gitignore`; mọi tài liệu theo dõi trong Git được duy trì song song EN/VI.*

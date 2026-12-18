@@ -6,19 +6,9 @@ experimental evaluation work. It does not replace the frozen protocol in
 
 ## Current status
 
-Phase 6 is not complete. The protocol, NITYMED audit, deterministic 38-clip split,
-annotation tooling, metrics, batch runner, deterministic report exporter (`T-170`), all
-12 validation annotations, the first 36-run A/B/C validation baseline, the validation
-replay sweep (`T-157`), candidate config [`configs/evaluation-v1.1.yaml`](../../../configs/evaluation-v1.1.yaml),
-and deterministic validation pilot verification (`T-148`) are complete.
+Phase 6 held-out A/B/C evaluation (`T-149`/`T-027`) is **complete under Protocol Amendment v1.2** (`ai_visual_blind_review` on the `26` held-out test clips; `independent_human_review` preserved on the `12` validation clips) using frozen [`configs/evaluation-v1.1.yaml`](../../../configs/evaluation-v1.1.yaml) (`T-158`, `cfg-2968adb87a17c8fd`). See [heldout-evaluation-v1.2.md](../research/heldout-evaluation-v1.2.md) for the official results and exported tables under `outputs/results/report-tables-v1.2/`.
 
-The remaining dependency order is:
-
-1. `T-158`: owner review and freeze of one validation configuration (`configs/evaluation-v1.1.yaml`);
-2. `T-159`: independent blind review of the 26 held-out test clips without viewing model output;
-3. `T-139` / `T-024`: validate and export the final annotation manifest, split, condition tags, and hashes;
-4. `T-149` / `T-027`: run held-out A/B/C once and publish the audited comparison;
-5. `T-170`: export deterministic held-out Markdown and CSV report tables from the saved comparison JSON.
+The sections below retain the `T-159` human blind-review commands and `evaluation-worklist-v1.1.csv` reference runbook in case the team conducts an optional future independent human re-review of the 26 test clips under a separate protocol version.
 
 Only the selected 26 test clips require further review, not all 126 NITYMED videos.
 Every selected clip must be reviewed even when it contains no qualifying event. Keeping

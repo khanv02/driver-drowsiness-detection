@@ -39,29 +39,33 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-    args = build_parser().parse_args()
-    plan = load_batch_plan(args.plan)
-    output_root = args.output_root or args.plan.parent
-    base_config = load_config(args.base_config) if args.base_config else None
-    axes = tuple(parse_sweep_axis(spec) for spec in args.axis) if args.axis else None
-    protocol = EvaluationProtocol(
-        early_tolerance=args.early_tolerance,
-        late_tolerance=args.late_tolerance,
-        bin_seconds=args.bin_seconds,
-        positive_fraction=args.positive_fraction,
-        reference_labels=frozenset(args.reference_label),
-    )
-    result = run_validation_sweep(
-        plan,
-        output_root=output_root,
-        annotations=load_annotations_csv(args.annotations),
-        protocol=protocol,
-        base_config=base_config,
-        axes=axes,
-        max_candidates=args.max_candidates,
-        workers=args.workers,
-    )
-    write_sweep_result(args.output, result)
+    parser = build_parser()
+    args = parser.parse_args()
+    try:
+        plan = load_batch_plan(args.plan)
+        output_root = args.output_root or args.plan.parent
+        base_config = load_config(args.base_config) if args.base_config else None
+        axes = tuple(parse_sweep_axis(spec) for spec in args.axis) if args.axis else None
+        protocol = EvaluationProtocol(
+            early_tolerance=args.early_tolerance,
+            late_tolerance=args.late_tolerance,
+            bin_seconds=args.bin_seconds,
+            positive_fraction=args.positive_fraction,
+            reference_labels=frozenset(args.reference_label),
+        )
+        result = run_validation_sweep(
+            plan,
+            output_root=output_root,
+            annotations=load_annotations_csv(args.annotations),
+            protocol=protocol,
+            base_config=base_config,
+            axes=axes,
+            max_candidates=args.max_candidates,
+            workers=args.workers,
+        )
+        write_sweep_result(args.output, result)
+    except (ValueError, FileExistsError, FileNotFoundError, OSError) as error:
+        parser.error(str(error))
     print(
         json.dumps(
             {

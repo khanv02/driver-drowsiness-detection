@@ -4,15 +4,9 @@ Trang này là hướng dẫn nhập cuộc ngắn cho thành viên hỗ trợ p
 
 ## Trạng thái hiện tại
 
-Phase 6 chưa hoàn tất. Protocol, kiểm toán NITYMED, split tất định 38 clip, công cụ chú thích, bộ metric, trình chạy batch, trình xuất bảng báo cáo tất định (`T-170`), toàn bộ 12 bản chú thích validation, 36 lượt chạy baseline validation A/B/C đầu tiên, quét replay validation (`T-157`), cấu hình ứng viên [`configs/evaluation-v1.1.yaml`](../../../configs/evaluation-v1.1.yaml) và bước xác minh pilot validation (`T-148`) đều đã hoàn thành.
+Đánh giá held-out A/B/C của Phase 6 (`T-149`/`T-027`) đã **hoàn thành theo Sửa đổi Protocol v1.2** (`ai_visual_blind_review` trên `26` clip test held-out; giữ nguyên `independent_human_review` trên `12` clip validation) với cấu hình đã đóng băng [`configs/evaluation-v1.1.yaml`](../../../configs/evaluation-v1.1.yaml) (`T-158`, `cfg-2968adb87a17c8fd`). Xem kết quả chính thức và bảng đã xuất trong `outputs/results/report-tables-v1.2/` tại [heldout-evaluation-v1.2.md](../research/heldout-evaluation-v1.2.md).
 
-Thứ tự phụ thuộc còn lại là:
-
-1. `T-158`: chủ dự án rà soát và đóng băng một cấu hình validation (`configs/evaluation-v1.1.yaml`);
-2. `T-159`: review mù độc lập 26 clip test held-out mà không xem đầu ra mô hình;
-3. `T-139` / `T-024`: kiểm tra tính hợp lệ và xuất manifest chú thích cuối, split, nhãn điều kiện và mã hash;
-4. `T-149` / `T-027`: chạy A/B/C trên tập held-out đúng một lần và công bố bảng so sánh đã kiểm toán;
-5. `T-170`: xuất bảng báo cáo Markdown và CSV tất định từ tệp JSON so sánh đã lưu.
+Các mục bên dưới giữ nguyên bộ lệnh review mù `T-159` và quy trình `evaluation-worklist-v1.1.csv` để nhóm tham khảo nếu sau này muốn thực hiện thêm một lượt review độc lập bởi con người cho 26 clip test dưới một phiên bản protocol mới.
 
 Chỉ cần review 26 clip test được chọn, không phải toàn bộ 126 video NITYMED. Mọi clip đã chọn đều phải được review kể cả khi không có sự kiện đạt chuẩn nào. Giữ ít clip hơn sẽ đòi hỏi sửa đổi protocol chính thức và làm yếu nghiên cứu.
 

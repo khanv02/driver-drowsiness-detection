@@ -2,6 +2,26 @@
 
 Đây là nhật ký tài liệu dự án ghi lại các artifact đã rà soát và thay đổi trong repository. Đây không phải lịch sử duyệt web cá nhân hay ghi chép hoạt động ngoài kho mã này.
 
+## 2026-12-18 - Đánh giá held-out NITYMED v1.2, xuất bảng Phase 7 và đồng bộ tài liệu sau G6
+
+**Đã rà soát**
+
+- `configs/evaluation-v1.1.yaml` (đầu tệp đã đóng băng), `outputs/results/nitymed-test-v1.2/comparison.json`, `outputs/results/report-tables-v1.2/*`
+- `docs/{en,vi}/research/evaluation-protocol.md`, `docs/{en,vi}/research/heldout-evaluation-v1.2.md`, `docs/{en,vi}/project/{verification,requirement-coverage}.md`, `README.md`, `README.vi.md`
+
+**Thay đổi ghi nhận**
+
+- Chủ dự án đóng băng `configs/evaluation-v1.1.yaml` ngày 2026-12-18 (`T-158`, `cfg-2968adb87a17c8fd`, SHA-256 tệp `4b945e494cf544f0af31d047603d88519b3bd823726e0193f4b30eff65a845ba`) và phê duyệt Sửa đổi Protocol v1.2 (`drowsyalert-video-eval-v1.2`) công bố phương án `ai_visual_blind_review` (`adjudication="not_applicable"`, mù hoàn toàn với đầu ra detector — không phải review độc lập của con người) cho 26 clip test held-out trong khi 12 clip validation giữ `independent_human_review` (`single_reviewer`).
+- Hoàn tất chú thích (`T-159`/`T-139`/`T-024`) cho 26 clip held-out (`159` sự kiện trên `25/26` clip: `108` `microsleep`, `51` `yawn`; `test-annotations-v1.2-ai-blind.csv` SHA-256 `fa6860b70d639f00aae34baeae64a54a44e29d8c92b428dea7d62e7efd43b77f`) và chạy đối chiếu A/B/C một chiều trên held-out (`T-149`/`T-027`, `78/78` lượt chạy, `0` lỗi, `comparison.json` SHA-256 `93d47c451d2d300c5471a128c3ca6d83b0cdbf614e79b882e3790a6a7038f5a5`): primary system Accuracy đạt `0.7476` (A), `0.7209` (B), `0.7472` (C) ở coverage `0.8525` (`8.40`/`14.70`/`16.79` FA/giờ hợp lệ, độ trễ TB `1.624 s` cho A/B và `1.524 s` cho C).
+- Xuất các bảng báo cáo (`T-170`) vào `outputs/results/report-tables-v1.2/`, thêm `heldout-evaluation-v1.2.md` song ngữ, đối soát `evaluation-protocol.md`, `verification.md`, `requirement-coverage.md` (`T-167`), `README.md`, `README.vi.md` (`T-168`/`T-169`) và cập nhật chỉ mục task lên `177` mã task, `175` hoàn thành, `2` còn mở (`T-018` hỏng phần cứng webcam và `T-031` báo cáo 35–45 trang + slide).
+
+**Trạng thái xác minh**
+
+- `uv run ruff check src scripts demo tests` đạt (`All checks passed!`).
+- `.venv\Scripts\python.exe -m pytest -p no:cacheprovider -q` đạt `244` test (`35.57s`).
+- `uv build` tạo sạch `dist/drowsyalert-0.2.0.tar.gz` và `dist/drowsyalert-0.2.0-py3-none-any.whl` (`T-165`).
+- `T-018` (phần cứng) và `T-031` (báo cáo/slide) vẫn giữ trạng thái mở trung thực.
+
 ## 2026-12-17 - Quét validation Phase 6, chuẩn bị Phase 7, dọn dẹp và đồng bộ tài liệu song ngữ
 
 **Đã rà soát**

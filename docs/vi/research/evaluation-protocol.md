@@ -1,9 +1,10 @@
 # Protocol đánh giá theo thời gian DrowsyAlert
 
-**Mã Protocol:** `drowsyalert-video-eval-v1.1`
-**Ngày lập:** 2026-10-26
-**Trạng thái:** ĐÃ ĐƯỢC CHỦ DỰ ÁN PHÊ DUYỆT VÀ ĐÓNG BĂNG ngày 2026-10-26
+**Mã Protocol:** `drowsyalert-video-eval-v1.2` (sửa đổi bổ sung từ `drowsyalert-video-eval-v1.1`)
+**Ngày lập:** 2026-10-26 (bổ sung v1.2 ngày 2026-12-18)
+**Trạng thái:** ĐÃ ĐƯỢC CHỦ DỰ ÁN PHÊ DUYỆT VÀ ĐÓNG BĂNG (`v1.1` ngày 2026-10-26; sửa đổi `v1.2` ngày 2026-12-18)
 **Bổ sung v1.1:** Chủ dự án phê duyệt phương án đánh giá NITYMED `clip-disjoint` có công bố giới hạn vì gói tải về từ nhà cung cấp không có ánh xạ người tham gia tới clip. Bản sửa đổi này không tuyên bố tổng quát hóa độc lập theo người.
+**Bổ sung v1.2:** Ngày 2026-12-18, chủ dự án phê duyệt phương án chú thích 26 clip `test` held-out bằng đánh giá trực quan AI mù hoàn toàn (`annotation_source="ai_visual_blind_review"`, `annotator_id="ai-visual-blind-reviewer"`, `adjudication="not_applicable"`, `confidence="not_provided"`) chỉ từ ảnh ghép khung hình có timestamp, tuyệt đối không tiếp cận dự đoán DrowsyAlert, EAR, MAR, tư thế đầu hay PERCLOS. Phương pháp này **không** phải đánh giá độc lập bởi con người hay đối soát nhiều người review. 12 clip `validation` vẫn giữ nguyên chú thích của con người (`annotation_source="independent_human_review"`, `adjudication="single_reviewer"`).
 
 Tài liệu này cố định các định nghĩa được duyệt theo `T-126`. Các trường dữ liệu phụ thuộc vào chú thích hoàn chỉnh và kiểm định cuối vẫn là cổng bằng chứng `T-139`; việc chúng chưa hoàn tất chặn lần chạy kết luận cuối nhưng không mở lại các quy tắc chấm điểm dưới đây.
 
@@ -22,7 +23,7 @@ Cả ba phương pháp dùng chung nguồn mắt `landmark_ear`, media timestamp
 - Nguồn / phiên bản chọn: **Tồn kho cục bộ NITYMED HDTV720, trang nguồn cập nhật gần nhất 2022-05-25; luồng dữ liệu công khai được duyệt**
 - Giấy phép và ngày thu nhận: **Nhà cung cấp công bố CC BY; thu nhận ngày 2026-10-26 qua cổng truy cập theo nhóm; chủ dự án giữ bằng chứng truy cập ngoài Git**
 - SHA-256 dataset / gói nén: **Không giữ file nén gốc. Hash từng video được lưu trong manifest cục bộ `bb654b8c5f7104d23268503f02935d3c30974a0199fa4c64d3b8fe4985816307`**
-- Nguồn / phiên bản chú thích: **Review độc lập của con người theo media time dùng [annotation-review.md](../guides/annotation-review.md); manifest chú thích test cuối còn chờ `T-139`**
+- Nguồn / phiên bản chú thích: **12 clip `validation`: `independent_human_review` (`single_reviewer`, [annotation-review.md](../guides/annotation-review.md)); 26 clip `test` theo bổ sung v1.2: `ai_visual_blind_review` (`adjudication="not_applicable"`, chỉ xem ảnh ghép khung hình có timestamp, mù hoàn toàn với đầu ra detector — không phải review độc lập của con người)**
 - Định danh người / phiên: **Không có trong bố cục dữ liệu tải về; giới hạn được công bố và không suy đoán danh tính từ ngoại hình hay tên file**
 - Định danh manifest split validation/test: **`2e4e0ea7eb2e529ea2db2f692444768a4de91023d9ce29829bcbdab911cbd047`; danh sách đã kiểm toán tại [evaluation-split-v1.1.md](evaluation-split-v1.1.md)**
 
@@ -117,7 +118,7 @@ Video công khai/hạn chế thô, định danh người tham gia, chú thích g
 | Hạng mục quyết định | Giá trị / trạng thái đóng băng | Người duyệt / ngày |
 |---|---|---|
 | Nguồn dataset & quyền dùng | NITYMED HDTV720 qua cổng chính thức theo CC BY; giữ bằng chứng ngoài Git | Chủ dự án, 2026-10-26 |
-| Quy ước nhãn sự kiện chính | Khoảng `microsleep` review độc lập; `yawn` là đích thứ cấp tách riêng | Chủ dự án, 2026-10-26 |
+| Quy ước nhãn sự kiện chính | Validation: `single_reviewer` của con người cho `microsleep`; Held-out test (v1.2): `ai_visual_blind_review` (`not_applicable`, mù với đầu ra detector); `yawn` là đích thứ cấp tách riêng | Chủ dự án, 2026-10-26; sửa đổi v1.2 2026-12-18 |
 | Chia tập dữ liệu | Split cân bằng 38 clip: validation `6+6`, test `13+13`; khóa clip pilot vào validation; công bố nguy cơ trùng người | Chủ dự án, sửa đổi v1.1 2026-10-26 |
 | Quy tắc khớp sự kiện | Cảnh báo chưa ghép sớm nhất trong cửa sổ `-1.0 / +2.0` giây (tính cả biên) | Chủ dự án, 2026-10-26 |
 | Mẫu số báo động giả | Giờ quan sát hợp lệ; báo cáo kèm thời lượng eligible và unknown | Chủ dự án, 2026-10-26 |
@@ -126,4 +127,4 @@ Video công khai/hạn chế thô, định danh người tham gia, chú thích g
 | Chọn và đóng băng ngưỡng | Chỉ dùng validation; test held-out chạy đúng một chiều | Chủ dự án, 2026-10-26 |
 | Hướng dữ liệu tình nguyện viên | Chưa cho phép thu thập; chỉ dùng dữ liệu công khai | Chủ dự án, 2026-10-26 |
 
-Phê duyệt này đóng băng định nghĩa đánh giá chứ không mặc nhiên xác nhận chú thích test, ngưỡng đóng băng hay kết quả cuối đã tồn tại; `T-139` vẫn là cổng kiểm tra đầu vào. Kết quả cuối chỉ hỗ trợ kết luận `clip-disjoint` trên NITYMED, không tuyên bố tổng quát hóa độc lập theo người.
+Phê duyệt này đóng băng các định nghĩa đánh giá và công bố chú thích AI mù `v1.2` cho tập test held-out. Kết quả cuối trên NITYMED chỉ hỗ trợ kết luận so sánh `clip-disjoint` với chú thích AI mù trên tập test, không tuyên bố đối soát độc lập của con người hay tổng quát hóa độc lập theo người.

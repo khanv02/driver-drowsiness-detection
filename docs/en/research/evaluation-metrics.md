@@ -1,7 +1,7 @@
 # Temporal Evaluation Metrics
 
 **Status:** Parameterized implementation verified; Protocol
-`drowsyalert-video-eval-v1.1` approved 2026-10-26; validation scoring complete; held-out test scoring remains pending.
+`drowsyalert-video-eval-v1.2` active (validation and AI-blind held-out A/B/C scoring complete).
 
 `drowsyalert.experiments.metrics` provides data-independent primitives for frozen Phase 6
 Protocol v1. It deliberately has no default matching tolerances: callers must supply the

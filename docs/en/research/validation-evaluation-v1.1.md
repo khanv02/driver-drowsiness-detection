@@ -1,7 +1,7 @@
 # NITYMED validation evaluation v1.1
 
-Date: 2026-10-26 (updated 2026-12-17 with Phase 6 2-stage validation sweep and pilot)
-Status: validation-only candidate selected (`configs/evaluation-v1.1.yaml`, pending user review/freeze for T-158); **not** a held-out test claim
+Date: 2026-10-26 (updated 2026-12-18 with T-158 freeze and Protocol v1.2 held-out link)
+Status: validation-selected config (`configs/evaluation-v1.1.yaml`, `cfg-2968adb87a17c8fd`) **frozen on 2026-12-18 (`T-158`)** and evaluated once on held-out test clips in [heldout-evaluation-v1.2.md](heldout-evaluation-v1.2.md); values below are validation-only measurements
 
 ## Scope, manifest audit (T-139), and identities
 
@@ -16,7 +16,7 @@ An audit of `data/processed/nitymed/` confirms strict partition separation betwe
 | Artifact | SHA-256 |
 |---|---|
 | `configs/evaluation-v1.yaml` (baseline) | `4e8d7a5b586f9a90d730d06371b14ec937e61d06ee5e835e755dc90be402f5d3` |
-| `configs/evaluation-v1.1.yaml` (candidate file) | `b760e599c9ca414a0d38316164f6b4a3892a1e81fbca8b9a3d753da862c1fb04` |
+| `configs/evaluation-v1.1.yaml` (frozen file, `T-158`) | `4b945e494cf544f0af31d047603d88519b3bd823726e0193f4b30eff65a845ba` *(pre-freeze candidate `b760e599...`)* |
 | Canonical config (`cfg-2968adb87a17c8fd`, Stage 2 selected) | `2968adb87a17c8fd0d911f472ad16f3e70342315f198c7352c058feef961df1f` |
 | Stage 1 base config (`cfg-627e2569290fb5a8`, canonical) | `627e2569290fb5a8a2bcc7593131e2b8340e86f28d04b9ccf442d7d1271ee4fc` |
 | Validation worklist | `f0de455c376b09bec6dd5585208ec8cafbbf002f93ce390248cb8738a149891b` |
@@ -101,7 +101,7 @@ All 10 rows in Tables 2A and 2B share identical event-level aggregates: `min_cov
 | 4 | `cfg-b12f4b3ce6ffea9f` | `0.15 / 0.35 / 1.0 / 2 / 12.0 / 1.0` | 0.8591 | 0.5482 | 53.51 | 1.570 s | `34 / 33 / 23` | 0.7790 | `b12f4b3ce6ffea9f4c017f43dd81fa62a3dc22c3564372818970e1e8e3bb195a` |
 | 5 | `cfg-894a25b5db9a0b77` | `0.15 / 0.45 / 1.0 / 2 / 12.0 / 1.0` | 0.8591 | 0.5482 | 53.51 | 1.570 s | `34 / 33 / 23` | 0.7790 | `894a25b5db9a0b77670533832a7aca20088dc553a6d6a849edd2bcdd7180e59c` |
 
-**Stage 2 divergence & selection:** Method A remains fixed across all 144 Stage 2 candidates at `TP=11, FP=10, FN=8` (`F1=0.5500`). Methods B and C now diverge slightly from A: Method B yields 4 distinct outcomes across the grid without beating A (best `TP=11, FP=11, FN=8`, `F1=0.5366`), while Method C yields 9 distinct outcomes and gains `+1 TP` (best `TP=12, FP=12, FN=7`, `F1=0.5581`). Candidate `cfg-2968adb87a17c8fd` (Table 2B #1, sweep index 93; tied at the top of Table 2A on F1/FA/latency with the highest mean primary system accuracy `0.7793`) is written to `configs/evaluation-v1.1.yaml` (file SHA-256 `b760e599c9ca414a0d38316164f6b4a3892a1e81fbca8b9a3d753da862c1fb04`, canonical SHA-256 `2968adb87a17c8fd0d911f472ad16f3e70342315f198c7352c058feef961df1f`).
+**Stage 2 divergence & selection:** Method A remains fixed across all 144 Stage 2 candidates at `TP=11, FP=10, FN=8` (`F1=0.5500`). Methods B and C now diverge slightly from A: Method B yields 4 distinct outcomes across the grid without beating A (best `TP=11, FP=11, FN=8`, `F1=0.5366`), while Method C yields 9 distinct outcomes and gains `+1 TP` (best `TP=12, FP=12, FN=7`, `F1=0.5581`). Candidate `cfg-2968adb87a17c8fd` (Table 2B #1, sweep index 93; tied at the top of Table 2A on F1/FA/latency with the highest mean primary system accuracy `0.7793`) was written to `configs/evaluation-v1.1.yaml` (pre-freeze candidate SHA-256 `b760e599c9ca414a0d38316164f6b4a3892a1e81fbca8b9a3d753da862c1fb04`) and subsequently frozen by the project owner on 2026-12-18 (frozen file SHA-256 `4b945e494cf544f0af31d047603d88519b3bd823726e0193f4b30eff65a845ba`, unchanged canonical SHA-256 `2968adb87a17c8fd0d911f472ad16f3e70342315f198c7352c058feef961df1f`).
 
 Updated `configs/evaluation-v1.1.yaml` parameters (`head_pose_reference_degrees: 0.0` and all non-swept fields unchanged from `configs/evaluation-v1.yaml`):
 - Core PERCLOS / EAR: `window_seconds: 60.0`, `min_valid_seconds: 10.0`, `min_coverage: 0.5`, `ear_threshold: 0.18`, `closed_seconds: 2.0`, `perclos_threshold: 0.40`
@@ -121,7 +121,7 @@ Relative to the baseline (`configs/evaluation-v1.yaml`), warm-up `UNKNOWN` time 
 
 ## Limitations and next decision
 
-- **Validation-only scope**: All numbers above reflect the 12 reviewed validation clips only. The 26 held-out test clips remain `pending` human review/annotation (T-159) and were not inspected, run, or scored.
-- **Pending user freeze**: `configs/evaluation-v1.1.yaml` is a validation-selected candidate pending user review and freeze for T-158 before T-159/T-149 test execution; **not** a held-out test claim.
+- **Validation-only scope**: All numbers above reflect the 12 human-reviewed validation clips only and are **not** held-out test results. The 26 held-out test clips remained untouched during all validation tuning; their subsequent one-way AI-blind evaluation (`T-149`) is reported separately in [heldout-evaluation-v1.2.md](heldout-evaluation-v1.2.md).
+- **Freeze completed**: `configs/evaluation-v1.1.yaml` (`cfg-2968adb87a17c8fd`) was frozen by the project owner on 2026-12-18 (`T-158`) with parameters byte-for-byte unchanged before held-out execution.
 - **Optimistic tuning & small A/B/C deltas**: All 2-stage sweep candidates were evaluated and selected on the same 12 validation clips (and `perclos_threshold: 0.40` hits the upper boundary of the Stage 1 grid), so these validation figures are optimistic. The A/B/C differences are only `1`–`2` events (`11`–`12` TP, `10`–`12` FP) and are not statistically significant.
 - **Detector & data limitations**: Latency covers only detected events (`11` for A/B and `12` for C; `7`–`8` missed), annotations come from one reviewer with disclosed duration normalization, participant IDs and condition tags remain `unknown`/unavailable, and CEW metrics describe eye-image classification only.

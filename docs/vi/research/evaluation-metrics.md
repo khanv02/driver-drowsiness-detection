@@ -1,6 +1,6 @@
 # Metric đánh giá theo thời gian
 
-**Trạng thái:** Triển khai tham số hóa đã xác minh; Protocol `drowsyalert-video-eval-v1.1` đã duyệt ngày 2026-10-26; đã chạy chấm điểm trên validation; chấm điểm tập test held-out vẫn đang chờ.
+**Trạng thái:** Triển khai tham số hóa đã xác minh; Protocol `drowsyalert-video-eval-v1.2` đang áp dụng (đã hoàn tất chấm điểm trên validation và tập test held-out AI mù).
 
 `drowsyalert.experiments.metrics` cung cấp các hàm gốc độc lập dữ liệu cho Protocol v1 đã đóng băng ở Phase 6. Các hàm này cố ý không đặt giá trị dung sai mặc định: caller bắt buộc phải truyền biên sớm/trễ đã duyệt để xuất xứ phiên chạy luôn rõ ràng.
 

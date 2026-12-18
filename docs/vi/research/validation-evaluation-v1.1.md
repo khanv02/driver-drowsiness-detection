@@ -1,7 +1,7 @@
 # Kết quả đánh giá validation v1.1
 
-Ngày: 2026-10-26 (cập nhật 2026-12-17 với quét cấu hình 2 giai đoạn và pilot Giai đoạn 6)
-Trạng thái: đã chọn cấu hình ứng viên trên tập validation (`configs/evaluation-v1.1.yaml`, chờ người dùng rà soát và đóng băng cho T-158); **không** phải kết luận trên tập test held-out
+Ngày: 2026-10-26 (cập nhật 2026-12-18 với mốc đóng băng T-158 và liên kết held-out Protocol v1.2)
+Trạng thái: cấu hình chọn từ validation (`configs/evaluation-v1.1.yaml`, `cfg-2968adb87a17c8fd`) **đã đóng băng ngày 2026-12-18 (`T-158`)** và đã chấm một lần trên tập test held-out tại [heldout-evaluation-v1.2.md](heldout-evaluation-v1.2.md); các số liệu bên dưới chỉ phản ánh tập validation
 
 ## Phạm vi, kiểm toán manifest (T-139) và mã băm nhận dạng
 
@@ -16,7 +16,7 @@ Kết quả kiểm toán tại `data/processed/nitymed/` xác nhận tách biệ
 | Thành phần | SHA-256 |
 |---|---|
 | `configs/evaluation-v1.yaml` (baseline) | `4e8d7a5b586f9a90d730d06371b14ec937e61d06ee5e835e755dc90be402f5d3` |
-| `configs/evaluation-v1.1.yaml` (tệp cấu hình ứng viên) | `b760e599c9ca414a0d38316164f6b4a3892a1e81fbca8b9a3d753da862c1fb04` |
+| `configs/evaluation-v1.1.yaml` (tệp đã đóng băng, `T-158`) | `4b945e494cf544f0af31d047603d88519b3bd823726e0193f4b30eff65a845ba` *(ứng viên trước đóng băng `b760e599...`)* |
 | Cấu hình chuẩn hóa (`cfg-2968adb87a17c8fd`, chọn ở Giai đoạn 2) | `2968adb87a17c8fd0d911f472ad16f3e70342315f198c7352c058feef961df1f` |
 | Cấu hình nền Giai đoạn 1 (`cfg-627e2569290fb5a8`, chuẩn hóa) | `627e2569290fb5a8a2bcc7593131e2b8340e86f28d04b9ccf442d7d1271ee4fc` |
 | Danh sách validation (`validation-worklist-v1.1.csv`) | `f0de455c376b09bec6dd5585208ec8cafbbf002f93ce390248cb8738a149891b` |
@@ -101,7 +101,7 @@ Cả 10 dòng trong Bảng 2A và Bảng 2B đều có cùng chỉ số sự ki�
 | 4 | `cfg-b12f4b3ce6ffea9f` | `0.15 / 0.35 / 1.0 / 2 / 12.0 / 1.0` | 0.8591 | 0.5482 | 53.51 | 1.570 s | `34 / 33 / 23` | 0.7790 | `b12f4b3ce6ffea9f4c017f43dd81fa62a3dc22c3564372818970e1e8e3bb195a` |
 | 5 | `cfg-894a25b5db9a0b77` | `0.15 / 0.45 / 1.0 / 2 / 12.0 / 1.0` | 0.8591 | 0.5482 | 53.51 | 1.570 s | `34 / 33 / 23` | 0.7790 | `894a25b5db9a0b77670533832a7aca20088dc553a6d6a849edd2bcdd7180e59c` |
 
-**Phân tách A/B/C và lựa chọn Giai đoạn 2:** Phương pháp A giữ cố định qua toàn bộ 144 tổ hợp Giai đoạn 2 ở mức `TP=11, FP=10, FN=8` (`F1=0.5500`). Phương pháp B và C đã tách nhẹ khỏi A: Phương pháp B cho 4 kết quả khác nhau và không vượt A (tốt nhất `TP=11, FP=11, FN=8`, `F1=0.5366`), còn Phương pháp C cho 9 kết quả khác nhau và tăng `+1 TP` (tốt nhất `TP=12, FP=12, FN=7`, `F1=0.5581`). Ứng viên `cfg-2968adb87a17c8fd` (hạng #1 Bảng 2B, chỉ mục quét 93; đồng hạng đầu Bảng 2A về F1/FA/độ trễ và có trung bình `primary_system_accuracy` cao nhất `0.7793`) được ghi vào `configs/evaluation-v1.1.yaml` (SHA-256 tệp `b760e599c9ca414a0d38316164f6b4a3892a1e81fbca8b9a3d753da862c1fb04`, SHA-256 chuẩn hóa `2968adb87a17c8fd0d911f472ad16f3e70342315f198c7352c058feef961df1f`).
+**Phân tách A/B/C và lựa chọn Giai đoạn 2:** Phương pháp A giữ cố định qua toàn bộ 144 tổ hợp Giai đoạn 2 ở mức `TP=11, FP=10, FN=8` (`F1=0.5500`). Phương pháp B và C đã tách nhẹ khỏi A: Phương pháp B cho 4 kết quả khác nhau và không vượt A (tốt nhất `TP=11, FP=11, FN=8`, `F1=0.5366`), còn Phương pháp C cho 9 kết quả khác nhau và tăng `+1 TP` (tốt nhất `TP=12, FP=12, FN=7`, `F1=0.5581`). Ứng viên `cfg-2968adb87a17c8fd` (hạng #1 Bảng 2B, chỉ mục quét 93; đồng hạng đầu Bảng 2A về F1/FA/độ trễ và có trung bình `primary_system_accuracy` cao nhất `0.7793`) được ghi vào `configs/evaluation-v1.1.yaml` (SHA-256 ứng viên trước đóng băng `b760e599c9ca414a0d38316164f6b4a3892a1e81fbca8b9a3d753da862c1fb04`) và sau đó được chủ dự án đóng băng ngày 2026-12-18 (SHA-256 tệp đóng băng `4b945e494cf544f0af31d047603d88519b3bd823726e0193f4b30eff65a845ba`, SHA-256 chuẩn hóa không đổi `2968adb87a17c8fd0d911f472ad16f3e70342315f198c7352c058feef961df1f`).
 
 Tham số cập nhật trong `configs/evaluation-v1.1.yaml` (giữ `head_pose_reference_degrees: 0.0` và toàn bộ các trường không quét từ `configs/evaluation-v1.yaml`):
 - PERCLOS / EAR cốt lõi: `window_seconds: 60.0`, `min_valid_seconds: 10.0`, `min_coverage: 0.5`, `ear_threshold: 0.18`, `closed_seconds: 2.0`, `perclos_threshold: 0.40`
@@ -121,7 +121,7 @@ So với baseline (`configs/evaluation-v1.yaml`), thời lượng UNKNOWN do kh�
 
 ## Cách diễn giải, giới hạn và bước tiếp theo
 
-- **Chỉ là kết quả validation**: Toàn bộ số liệu trên chỉ áp dụng cho 12 clip validation đã rà soát. 26 clip test held-out vẫn đang ở trạng thái `pending` chờ rà soát/chú thích thủ công (T-159) và chưa từng được mở xem, chạy hay chấm điểm.
-- **Chờ đóng băng chính thức**: `configs/evaluation-v1.1.yaml` là cấu hình ứng viên từ validation, cần người dùng rà soát và đóng băng cho T-158 trước khi chạy T-159 / T-149; **không** phải kết luận trên tập test held-out.
+- **Chỉ là kết quả validation**: Toàn bộ số liệu trên chỉ áp dụng cho 12 clip validation do con người rà soát và **không** phải kết quả held-out. 26 clip test held-out được giữ nguyên hoàn toàn trong suốt quá trình tinh chỉnh trên validation; lần chạy đánh giá một chiều bằng chú thích AI mù (`T-149`) được công bố tách riêng tại [heldout-evaluation-v1.2.md](heldout-evaluation-v1.2.md).
+- **Đã hoàn tất đóng băng cấu hình**: `configs/evaluation-v1.1.yaml` (`cfg-2968adb87a17c8fd`) đã được chủ dự án đóng băng ngày 2026-12-18 (`T-158`), giữ nguyên toàn bộ tham số trước khi chạy trên tập test held-out.
 - **Thiên lệch tinh chỉnh & chênh lệch A/B/C nhỏ**: Toàn bộ ứng viên trong cả 2 giai đoạn được tối ưu và chọn trên cùng 12 clip validation (và `perclos_threshold: 0.40` nằm ở biên trên của lưới Giai đoạn 1), nên số liệu validation mang tính lạc quan. Chênh lệch giữa A/B/C chỉ ở mức `1`–`2` sự kiện (`11`–`12` TP, `10`–`12` FP) và không có ý nghĩa thống kê.
 - **Nguyên tắc diễn giải và giới hạn**: Không gán `UNKNOWN` thành `NORMAL`. Độ trễ chỉ tính trên các sự kiện được phát hiện (`11` cho A/B, `12` cho C; `7`–`8` sự kiện bị bỏ sót), chú thích do một người thực hiện với quy ước chuẩn hóa thời lượng đã công bố, và mã người tham gia cùng thẻ điều kiện vẫn là `unknown`/chưa khả dụng. Kết quả CEW chỉ đo phân loại ảnh mắt, không phản ánh hiệu suất phát hiện buồn ngủ trên video.

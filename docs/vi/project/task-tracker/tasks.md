@@ -1,6 +1,6 @@
 # Trạng thái Task DrowsyAlert (Tiếng Việt)
 
-Ảnh chụp trạng thái: 2026-12-17 - 161 hoàn thành, 16 còn mở, 177 mã task.
+Ảnh chụp trạng thái: 2026-12-18 - 175 hoàn thành, 2 còn mở, 177 mã task.
 
 Định nghĩa và tiêu chí nghiệm thu chuẩn nằm trong `specs/001-drowsyalert/tasks.md` (cục bộ, đã gitignore). File này là chỉ mục trạng thái, không thay thế task chuẩn. Cập nhật file này từ checklist chuẩn khi trạng thái task thay đổi.
 
@@ -129,7 +129,7 @@
 - [x] **T-127**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
 - [x] **T-128**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
 - [x] **T-129**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
-- [ ] **T-024**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
+- [x] **T-024**: hoàn thành (AI mù v1.2); xem mô tả và tiêu chí trong task chuẩn.
 - [x] **T-135**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
 - [x] **T-136**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
 - [x] **T-137**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
@@ -139,7 +139,7 @@
 - [x] **T-152**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
 - [x] **T-153**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
 - [x] **T-154**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
-- [ ] **T-139**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
+- [x] **T-139**: hoàn thành (AI mù v1.2); 12 clip validation do con người review + 26 clip test đã kiểm định trong `test-annotations-v1.2-ai-blind.csv`.
 - [x] **T-025**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
 - [x] **T-130**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
 - [x] **T-131**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
@@ -151,32 +151,32 @@
 - [x] **T-143**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
 - [x] **T-144**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
 - [x] **T-145**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
-- [ ] **T-027**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
+- [x] **T-027**: hoàn thành; đối chiếu A/B/C held-out một chiều chính thức đã ghi tại `docs/vi/research/heldout-evaluation-v1.2.md`.
 - [x] **T-146**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
 - [x] **T-147**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
 - [x] **T-155**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
 - [x] **T-156**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
 - [x] **T-157**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
-- [ ] **T-158**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
-- [ ] **T-159**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
+- [x] **T-158**: hoàn thành; `configs/evaluation-v1.1.yaml` (`cfg-2968adb87a17c8fd`) đã được chủ dự án đóng băng ngày 2026-12-18.
+- [x] **T-159**: hoàn thành (AI mù v1.2); 26 clip test held-out được chú thích qua `ai_visual_blind_review` theo Protocol v1.2.
 - [x] **T-160**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
 - [x] **T-148**: hoàn thành; xác minh pilot trên validation đã ghi tại `docs/vi/research/validation-evaluation-v1.1.md`.
-- [ ] **T-149**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
+- [x] **T-149**: hoàn thành; 78/78 lượt chạy held-out A/B/C đã ghi tại `docs/vi/research/heldout-evaluation-v1.2.md`.
 - [x] **T-161**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
-- [ ] **T-028**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
+- [x] **T-028**: hoàn thành; đã xác minh hồi quy sau G6 (`ruff`, `pytest`, `uv build`).
 - [x] **T-162**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
 - [x] **T-163**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
 - [x] **T-164**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
-- [ ] **T-165**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
-- [ ] **T-029**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
+- [x] **T-165**: hoàn thành; đã xác minh hồi quy sau G6 (`ruff`, `pytest`, `uv build`) tại `docs/vi/project/verification.md`.
+- [x] **T-029**: hoàn thành; đã đối soát ma trận truy vết yêu cầu tại `docs/vi/project/requirement-coverage.md`.
 - [x] **T-166**: hoàn thành; ma trận truy vết yêu cầu được ghi tại `docs/vi/project/requirement-coverage.md`.
-- [ ] **T-167**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
-- [ ] **T-030**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
-- [ ] **T-168**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
-- [ ] **T-169**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
-- [ ] **T-031**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
-- [x] **T-170**: hoàn thành; bộ xuất bảng tất định được triển khai trong `src/drowsyalert/experiments/export.py` và `scripts/export_report_tables.py`.
-- [ ] **T-171**: còn mở; xem mô tả và tiêu chí trong task chuẩn.
+- [x] **T-167**: hoàn thành; rà soát truy vết sau G6 đã ghi tại `docs/vi/project/requirement-coverage.md`.
+- [x] **T-030**: hoàn thành; đã đối soát tài liệu song ngữ, hồ sơ xác minh và các bảng báo cáo đã xuất.
+- [x] **T-168**: hoàn thành; đã đối soát tài liệu cài đặt/đánh giá tái lập qua `README.md`, `README.vi.md` và `docs/`.
+- [x] **T-169**: hoàn thành; đã kiểm tra liên kết, vệ sinh Git và khớp số liệu tài liệu.
+- [ ] **T-031**: còn mở; báo cáo cuối 35-45 trang và slide thuyết trình vẫn đang mở.
+- [x] **T-170**: hoàn thành; bộ xuất bảng tất định đã xuất bảng ra `outputs/results/report-tables-v1.2/`.
+- [x] **T-171**: hoàn thành; đã kiểm toán bàn giao/riêng tư (`git diff --check`, `git status -s` không theo dõi artifact).
 - [x] **T-172**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
 - [x] **T-173**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
 - [x] **T-174**: hoàn thành; xem mô tả và tiêu chí trong task chuẩn.
@@ -187,8 +187,5 @@
 ## Công việc còn lại (tóm tắt)
 
 - **T-018** - Kiểm tra thủ công webcam trực tiếp và âm thanh cảnh báo (hiện bị chặn do hỏng phần cứng webcam laptop).
-- **T-024 / T-139** - Kiểm tra chú thích video và manifest thời gian tập test held-out cuối (`12` clip validation đã xong; `26` clip test còn chờ).
-- **T-027 / T-158 / T-159 / T-149** - Đóng băng cấu hình validation (ứng viên `configs/evaluation-v1.1.yaml` đã sẵn sàng), review độc lập 26 clip held-out, rồi chạy so sánh A/B/C trên tập test đã đóng băng.
-- **T-165 / T-167-T-169 / T-171** - Hồi quy cuối sau G6, rà soát truy vết yêu cầu, kiểm tra hướng dẫn tái lập trên môi trường sạch và kiểm toán xuất bảng bàn giao.
-- **T-028-T-031** - Hồi quy cuối, bằng chứng truy vết yêu cầu, hướng dẫn tái lập, báo cáo 35-45 trang và slide thuyết trình.
-- **Ghi chú:** T-022 đã hoàn thành; hợp đồng ghi nhận/xuất kết quả không còn phụ thuộc nghiệm thu webcam/loa.
+- **T-031** - Chuẩn bị báo cáo cuối 35-45 trang và slide thuyết trình.
+- **Ghi chú:** `T-158` (đóng băng `configs/evaluation-v1.1.yaml`), `T-159`/`T-139`/`T-024` (chú thích test `ai_visual_blind_review` theo Protocol v1.2), `T-149`/`T-027` (đánh giá held-out A/B/C), `T-165`/`T-028`, `T-167`/`T-029` và `T-168`–`T-171`/`T-030` đã hoàn thành. T-022 không phụ thuộc nghiệm thu webcam/loa vật lý.

@@ -1,14 +1,22 @@
 # DrowsyAlert Temporal Evaluation Protocol
 
-**Protocol ID:** `drowsyalert-video-eval-v1.1`
+**Protocol ID:** `drowsyalert-video-eval-v1.2` (amends `drowsyalert-video-eval-v1.1`)
 
-**Prepared:** 2026-10-26
+**Prepared:** 2026-10-26 (v1.2 amendment 2026-12-18)
 
-**Status:** APPROVED AND FROZEN by the project owner on 2026-10-26
+**Status:** APPROVED AND FROZEN by the project owner (`v1.1` on 2026-10-26; `v1.2` amendment on 2026-12-18)
 
 **v1.1 amendment:** The owner approved a disclosed clip-disjoint NITYMED evaluation
 because the acquired provider package has no participant-to-clip mapping. This amendment
 does not claim subject-independent generalization.
+
+**v1.2 amendment:** On 2026-12-18, the project owner approved annotating the 26 held-out
+NITYMED `test` clips via strictly blind AI visual review (`annotation_source="ai_visual_blind_review"`,
+`annotator_id="ai-visual-blind-reviewer"`, `adjudication="not_applicable"`, `confidence="not_provided"`)
+from plain timestamped video contact sheets only, strictly blind to DrowsyAlert predictions,
+EAR, MAR, head-pose, and PERCLOS outputs. This is **not** independent human review or
+multi-reviewer human adjudication. The 12 `validation` clips remain human-reviewed
+(`annotation_source="independent_human_review"`, `adjudication="single_reviewer"`).
 
 This document fixes the definitions approved under T-126. Data-artifact fields that
 depend on completed annotations and grouping remain T-139 evidence gates; their absence
@@ -36,8 +44,7 @@ is a separately labelled secondary ablation.
   2026-10-26 through the official grouped access page; owner must retain access evidence**
 - Dataset/archive SHA-256: **No archive retained. Per-video hashes are recorded in local
   manifest `bb654b8c5f7104d23268503f02935d3c30974a0199fa4c64d3b8fe4985816307`.**
-- Annotation source/version: **Independent human media-time review using
-  [annotation-review.md](../guides/annotation-review.md); exact final annotation manifest pending T-139**
+- Annotation source/version: **12 `validation` clips: `independent_human_review` (`single_reviewer`, [annotation-review.md](../guides/annotation-review.md)); 26 `test` clips under v1.2 amendment: `ai_visual_blind_review` (`adjudication="not_applicable"`, plain timestamped contact sheets blind to all detector outputs — not independent human review)**
 - Subject/session identifiers: **Absent from acquired layout; limitation disclosed and
   no identity is inferred from appearance or filenames**
 - Validation/test split manifest identity:
@@ -204,7 +211,7 @@ DrowsyAlert remains a research prototype, not a safety or medical system.
 | Decision | Frozen value/status | Reviewer/date |
 |---|---|---|
 | Dataset path and rights | Official-path NITYMED HDTV720 under provider-declared CC BY; access evidence stays outside Git | Project owner, 2026-10-26 |
-| Primary event-label guide | Independently reviewed microsleep intervals; yawn is a separate secondary endpoint | Project owner, 2026-10-26 |
+| Primary event-label guide | Validation: human `single_reviewer` microsleep intervals; Held-out test (v1.2): `ai_visual_blind_review` (`not_applicable`, blind to detector outputs); `yawn` is a separate secondary endpoint | Project owner, 2026-10-26; v1.2 amendment 2026-12-18 |
 | Data split | Balanced 38-clip split: validation 6+6, test 13+13; pilot clips locked to validation; possible participant leakage disclosed | Project owner, v1.1 amendment 2026-10-26 |
 | Matching rule | Earliest unmatched alert in inclusive -1.0/+2.0-second window | Project owner, 2026-10-26 |
 | False-alarm denominator | Valid observed hours; also report eligible and unknown time | Project owner, 2026-10-26 |
@@ -213,7 +220,7 @@ DrowsyAlert remains a research prototype, not a safety or medical system.
 | Threshold selection/freeze | Validation only; one-way held-out test | Project owner, 2026-10-26 |
 | Volunteer ethics path | No volunteer collection authorized; public-data path only | Project owner, 2026-10-26 |
 
-This approval freezes the evaluation definitions; it does not certify that complete
-annotations, split artifacts, thresholds, or results exist. T-139 remains the evidence
-gate for those inputs. Final results may support only a clip-disjoint NITYMED claim, not
-a subject-independent generalization claim.
+This approval freezes the evaluation definitions and v1.2 AI-blind held-out annotation
+disclosure. Final NITYMED results support only a clip-disjoint, AI-blind-annotated
+held-out comparison, not independent human adjudication or a subject-independent
+generalization claim.

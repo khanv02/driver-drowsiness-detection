@@ -3,6 +3,26 @@
 This is a project-documentation log of reviewed artifacts and repository changes. It is
 not a personal browsing history or a record of activity outside this repository.
 
+## 2026-12-18 - Held-out NITYMED evaluation v1.2, Phase 7 export, and post-G6 docs sync
+
+**Reviewed**
+
+- `configs/evaluation-v1.1.yaml` (frozen header), `outputs/results/nitymed-test-v1.2/comparison.json`, `outputs/results/report-tables-v1.2/*`
+- `docs/{en,vi}/research/evaluation-protocol.md`, `docs/{en,vi}/research/heldout-evaluation-v1.2.md`, `docs/{en,vi}/project/{verification,requirement-coverage}.md`, `README.md`, `README.vi.md`
+
+**Changes recorded**
+
+- Froze `configs/evaluation-v1.1.yaml` (`T-158`, `cfg-2968adb87a17c8fd`, file SHA-256 `4b945e494cf544f0af31d047603d88519b3bd823726e0193f4b30eff65a845ba`) by project owner on 2026-12-18 and adopted Protocol Amendment v1.2 (`drowsyalert-video-eval-v1.2`) disclosing `ai_visual_blind_review` (`adjudication="not_applicable"`, strictly blind to detector outputs — not independent human review) for the 26 held-out test clips while retaining `independent_human_review` (`single_reviewer`) on the 12 validation clips.
+- Annotated (`T-159`/`T-139`/`T-024`) the 26 held-out clips (`159` events across `25/26` clips: `108` `microsleep`, `51` `yawn`; `test-annotations-v1.2-ai-blind.csv` SHA-256 `fa6860b70d639f00aae34baeae64a54a44e29d8c92b428dea7d62e7efd43b77f`) and executed the single one-way held-out A/B/C comparison (`T-149`/`T-027`, `78/78` runs, `0` failures, `comparison.json` SHA-256 `93d47c451d2d300c5471a128c3ca6d83b0cdbf614e79b882e3790a6a7038f5a5`): primary system Accuracy `0.7476` (A), `0.7209` (B), `0.7472` (C) at `0.8525` coverage (`8.40`/`14.70`/`16.79` FA/valid-h, `1.624 s` A/B and `1.524 s` C mean latency).
+- Exported report tables (`T-170`) under `outputs/results/report-tables-v1.2/`, added bilingual `heldout-evaluation-v1.2.md`, reconciled `evaluation-protocol.md`, `verification.md`, `requirement-coverage.md` (`T-167`), `README.md`, `README.vi.md` (`T-168`/`T-169`), and updated task indexes to `177` task IDs, `175` complete, `2` open (`T-018` broken webcam hardware and `T-031` 35–45p report + slides).
+
+**Verification status**
+
+- `uv run ruff check src scripts demo tests` passed (`All checks passed!`).
+- `.venv\Scripts\python.exe -m pytest -p no:cacheprovider -q` passed `244` tests (`35.57s`).
+- `uv build` built `dist/drowsyalert-0.2.0.tar.gz` and `dist/drowsyalert-0.2.0-py3-none-any.whl` (`T-165`).
+- `T-018` (hardware) and `T-031` (report/slides) remain honestly open.
+
 ## 2026-12-17 - Phase 6 validation sweep, Phase 7 prep, cleanup, and bilingual doc sync
 
 **Reviewed**
