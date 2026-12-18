@@ -21,7 +21,9 @@ def build_parser():
     parser.add_argument("--checkpoint")
     parser.add_argument("--face-model")
     parser.add_argument(
-        "--method", choices=("perclos", "perclos-yawn", "perclos-head-pose"), default="perclos"
+        "--method",
+        choices=("perclos", "perclos-yawn", "perclos-head-pose", "fusion"),
+        default="perclos",
     )
     parser.add_argument(
         "--download-model", action="store_true", help="Download face model and exit"

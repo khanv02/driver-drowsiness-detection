@@ -85,12 +85,31 @@ class CueTracker:
             return self._update_yawn(timestamp, valid, mar, reason)
         if self.method == "perclos-head-pose":
             return self._update_head_pose(timestamp, valid, relative_pitch, reason)
+        if self.method == "fusion":
+            yawn_state = self._update_yawn(
+                timestamp, valid and mar is not None, mar, reason
+            )
+            head_state = self._update_head_pose(
+                timestamp,
+                valid and relative_pitch is not None,
+                relative_pitch,
+                reason,
+            )
+            return replace(
+                yawn_state,
+                head_down_seconds=head_state.head_down_seconds,
+                head_down=head_state.head_down,
+                head_pose_valid=head_state.head_pose_valid,
+                pose_reference_pitch=head_state.pose_reference_pitch,
+                head_pose_reason=head_state.head_pose_reason,
+            )
         return ExtraFeatures(yawns=len(self.yawns))
 
     def _update_yawn(
         self, timestamp: float, valid: bool, mar: float | None, reason: str
     ) -> ExtraFeatures:
-        if not valid or mar is None:
+        if not valid or mar is None or not math.isfinite(mar):
+            self.yawn_start, self.yawn_counted = None, False
             return ExtraFeatures(yawns=len(self.yawns), yawn_reason=reason)
         event = False
         active_seconds = 0.0
@@ -117,7 +136,8 @@ class CueTracker:
         self, timestamp: float, valid: bool, relative_pitch: float | None, reason: str
     ) -> ExtraFeatures:
         reference = self.config.head_pose_reference_degrees
-        if not valid or relative_pitch is None:
+        if not valid or relative_pitch is None or not math.isfinite(relative_pitch):
+            self.head_start = None
             return ExtraFeatures(pose_reference_pitch=reference, head_pose_reason=reason)
         head_seconds = 0.0
         if relative_pitch >= self.config.head_down_degrees:
@@ -148,57 +168,93 @@ class ExtraTracker:
             return self._update_yawn(observation, timestamp)
         if self.method == "perclos-head-pose":
             return self._update_head_pose(observation, timestamp, width, height)
+        if self.method == "fusion":
+            return self._update_fusion(observation, timestamp, width, height)
         return self.cues.update(timestamp, valid=observation.valid)
 
-    def _update_head_pose(
-        self, observation: FaceObservation, timestamp: float, width: int, height: int
-    ) -> ExtraFeatures:
+    def _extract_mar(self, observation: FaceObservation) -> tuple[float | None, str]:
         if not observation.valid or observation.landmarks is None:
-            return replace(
-                self.cues.update(
-                    timestamp,
-                    valid=False,
-                    reason=observation.reason or "Face landmarks unavailable",
-                ),
-                pose_reference_pitch=self.baseline,
-            )
+            return None, observation.reason or "Mouth landmarks unavailable"
+        try:
+            return mouth_aspect_ratio(observation.landmarks), "Mouth observation valid"
+        except (IndexError, TypeError, ValueError) as error:
+            return None, str(error)
+
+    def _extract_pose(
+        self, observation: FaceObservation, width: int, height: int
+    ) -> tuple[tuple[float, float, float] | None, bool, str]:
+        if not observation.valid or observation.landmarks is None:
+            return None, False, observation.reason or "Face landmarks unavailable"
         try:
             absolute_angles = estimate_pose(observation.landmarks, width, height)
         except (cv2.error, IndexError, TypeError, ValueError) as error:
-            return replace(
-                self.cues.update(timestamp, valid=False, reason=str(error)),
-                pose_reference_pitch=self.baseline,
-            )
+            return None, False, str(error)
         if absolute_angles is None:
-            return replace(
-                self.cues.update(timestamp, valid=False, reason="Head pose unavailable"),
-                pose_reference_pitch=self.baseline,
-            )
-
+            return None, False, "Head pose unavailable"
         reference_captured = self.baseline is None
         if reference_captured:
             self.baseline = absolute_angles[0]
         pitch = (absolute_angles[0] - self.baseline + 180) % 360 - 180
+        reason = (
+            "Head pose valid; first valid pitch captured as reference"
+            if reference_captured
+            else "Head pose valid"
+        )
+        return (pitch, absolute_angles[1], absolute_angles[2]), True, reason
+
+    def _update_head_pose(
+        self, observation: FaceObservation, timestamp: float, width: int, height: int
+    ) -> ExtraFeatures:
+        angles, pose_valid, pose_reason = self._extract_pose(observation, width, height)
+        if not pose_valid or angles is None:
+            return replace(
+                self.cues.update(timestamp, valid=False, reason=pose_reason),
+                pose_reference_pitch=self.baseline,
+            )
         return replace(
-            self.cues.update(timestamp, valid=True, relative_pitch=pitch),
-            angles=(pitch, absolute_angles[1], absolute_angles[2]),
+            self.cues.update(timestamp, valid=True, relative_pitch=angles[0]),
+            angles=angles,
             pose_reference_pitch=self.baseline,
-            head_pose_reason=(
-                "Head pose valid; first valid pitch captured as reference"
-                if reference_captured
-                else "Head pose valid"
-            ),
+            head_pose_reason=pose_reason,
         )
 
+    def _update_fusion(
+        self, observation: FaceObservation, timestamp: float, width: int, height: int
+    ) -> ExtraFeatures:
+        mar, mar_reason = self._extract_mar(observation)
+        angles, pose_valid, pose_reason = self._extract_pose(observation, width, height)
+        pitch = angles[0] if angles is not None else None
+        fallback_reason = (
+            observation.reason or "Face landmarks unavailable"
+            if not observation.valid
+            else ""
+        )
+        features = self.cues.update(
+            timestamp,
+            valid=observation.valid,
+            mar=mar,
+            relative_pitch=pitch,
+            reason=fallback_reason,
+        )
+        return replace(
+            features,
+            angles=angles if pose_valid else None,
+            pose_reference_pitch=self.baseline,
+            yawn_reason=mar_reason,
+            head_pose_reason=pose_reason,
+        )
+
+    def reset_cues(self, *, reset_baseline: bool = False) -> None:
+        """Clear accumulated yawn/head-down cues after recovery or manual reset."""
+        self.cues.yawns.clear()
+        self.cues.yawn_start = None
+        self.cues.yawn_counted = False
+        self.cues.head_start = None
+        if reset_baseline:
+            self.baseline = self.config.head_pose_reference_degrees
+
     def _update_yawn(self, observation: FaceObservation, timestamp: float) -> ExtraFeatures:
-        if not observation.valid or observation.landmarks is None:
-            return self.cues.update(
-                timestamp,
-                valid=observation.valid,
-                reason=observation.reason or "Mouth landmarks unavailable",
-            )
-        try:
-            mar = mouth_aspect_ratio(observation.landmarks)
-        except (IndexError, TypeError, ValueError) as error:
-            return self.cues.update(timestamp, valid=False, reason=str(error))
+        mar, mar_reason = self._extract_mar(observation)
+        if mar is None:
+            return self.cues.update(timestamp, valid=False, reason=mar_reason)
         return self.cues.update(timestamp, valid=True, mar=mar)

@@ -5,31 +5,50 @@ import math
 from drowsyalert.types import AlertState, Decision, ExtraFeatures, EyeState, TemporalFeatures
 from drowsyalert.utils.config import Config
 
-METHODS = ("perclos", "perclos-yawn", "perclos-head-pose")
+METHODS = ("perclos", "perclos-yawn", "perclos-head-pose", "fusion")
 METHOD_IDENTITIES = {
     "perclos": ("A", None),
     "perclos-yawn": ("B", "yawn"),
     "perclos-head-pose": ("C", "head_pose"),
+    "fusion": ("D", "yawn+head_pose"),
 }
+
+
+def valid_temporal(temporal: TemporalFeatures) -> bool:
+    """Validate temporal features before consuming them in decision rules."""
+    scalars = (temporal.closed_seconds, temporal.coverage, temporal.valid_seconds)
+    if any(not math.isfinite(value) for value in scalars):
+        return False
+    if temporal.closed_seconds < 0 or temporal.valid_seconds < 0:
+        return False
+    if not 0 <= temporal.coverage <= 1:
+        return False
+    return temporal.perclos is None or (
+        math.isfinite(temporal.perclos) and 0 <= temporal.perclos <= 1
+    )
 
 
 def method_metadata(config: Config, method: str, eye_source: str) -> dict:
     if method not in METHOD_IDENTITIES:
         raise ValueError(f"Unknown method: {method}")
     method_id, auxiliary_cue = METHOD_IDENTITIES[method]
+    yawn_settings = {
+        "yawn_threshold": config.yawn_threshold,
+        "yawn_seconds": config.yawn_seconds,
+        "yawn_count": config.yawn_count,
+    }
+    head_settings = {
+        "head_pose_reference_degrees": config.head_pose_reference_degrees,
+        "head_down_degrees": config.head_down_degrees,
+        "head_down_seconds": config.head_down_seconds,
+    }
     auxiliary_settings = {}
     if method == "perclos-yawn":
-        auxiliary_settings = {
-            "yawn_threshold": config.yawn_threshold,
-            "yawn_seconds": config.yawn_seconds,
-            "yawn_count": config.yawn_count,
-        }
+        auxiliary_settings = yawn_settings
     elif method == "perclos-head-pose":
-        auxiliary_settings = {
-            "head_pose_reference_degrees": config.head_pose_reference_degrees,
-            "head_down_degrees": config.head_down_degrees,
-            "head_down_seconds": config.head_down_seconds,
-        }
+        auxiliary_settings = head_settings
+    elif method == "fusion":
+        auxiliary_settings = {**yawn_settings, **head_settings}
     return {
         "method_id": method_id,
         "method": method,
@@ -55,25 +74,16 @@ class DecisionEngine:
         config.validate()
         self.config, self.method = config, method
 
-    @staticmethod
-    def _valid_temporal(temporal: TemporalFeatures) -> bool:
-        scalars = (temporal.closed_seconds, temporal.coverage, temporal.valid_seconds)
-        if any(not math.isfinite(value) for value in scalars):
-            return False
-        if temporal.closed_seconds < 0 or temporal.valid_seconds < 0:
-            return False
-        if not 0 <= temporal.coverage <= 1:
-            return False
-        return temporal.perclos is None or (
-            math.isfinite(temporal.perclos) and 0 <= temporal.perclos <= 1
-        )
-
     def decide(
         self, state: EyeState, temporal: TemporalFeatures, extra: ExtraFeatures = ExtraFeatures()
     ) -> Decision:
+        if self.method == "fusion":
+            from drowsyalert.pipeline.fusion import decide_fusion
+
+            return decide_fusion(self.config, state, temporal, extra)
         if state == EyeState.UNKNOWN:
             return Decision(AlertState.UNKNOWN, "Eyes unavailable")
-        if not self._valid_temporal(temporal):
+        if not valid_temporal(temporal):
             return Decision(AlertState.UNKNOWN, "Invalid temporal evidence")
         if temporal.closed_seconds >= self.config.closed_seconds - 1e-9:
             return Decision(AlertState.ALERT, "Prolonged eye closure")

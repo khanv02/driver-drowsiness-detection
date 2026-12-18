@@ -76,3 +76,13 @@ class TemporalTracker:
             window_start=max(self.first_time, cutoff),
             window_end=timestamp,
         )
+
+    def clear_closed_history(self) -> None:
+        """Reset closed-eye debt after awake recovery while preserving window coverage."""
+        self.intervals = deque(
+            (start, end, EyeState.OPEN if state == EyeState.CLOSED else state)
+            for start, end, state in self.intervals
+        )
+        if self.last_state == EyeState.CLOSED:
+            self.last_state = EyeState.OPEN
+        self.closed = 0.0

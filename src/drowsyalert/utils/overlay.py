@@ -5,7 +5,7 @@ import cv2
 from drowsyalert.types import AlertState
 
 ADVISORY_TEXT = "Research prototype - not a certified safety system"
-CONTROLS_TEXT = "Q/Esc: quit | Use --mute to disable audio"
+CONTROLS_TEXT = "Q/Esc: quit | R: reset alert | Use --mute to disable audio"
 
 
 def overlay_lines(face, eyes, temporal, extra, decision, fps: float) -> list[str]:

@@ -3,7 +3,7 @@
 import csv
 import logging
 import time
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import cv2
@@ -21,7 +21,7 @@ from drowsyalert.models.ear import EARBackend
 from drowsyalert.pipeline.alerts import AlertManager
 from drowsyalert.pipeline.decision import DecisionEngine, method_metadata
 from drowsyalert.pipeline.source import VideoSource
-from drowsyalert.types import AlertState
+from drowsyalert.types import AlertState, EyeState
 from drowsyalert.utils.config import Config
 from drowsyalert.utils.files import file_sha256
 from drowsyalert.utils.overlay import draw_overlay
@@ -34,7 +34,40 @@ def _audio_policy(mute: bool, video: Path | None) -> str:
     return "muted" if mute else ("replay_silent" if video is not None else "live")
 
 
-def _build_eye_backend(config: Config, backend: str):
+class AlertRecovery:
+    """Clear sticky rolling-window alerts in live mode after sustained awake recovery."""
+
+    def __init__(self, recovery_seconds: float = 2.0):
+        self.recovery_seconds = float(recovery_seconds)
+        self.in_alert = False
+        self.awake_since: float | None = None
+
+    def reset(self) -> None:
+        self.in_alert = False
+        self.awake_since = None
+
+    def should_recover(
+        self, timestamp: float, state: AlertState, eye_state: EyeState, head_down: bool
+    ) -> bool:
+        if state == AlertState.ALERT:
+            self.in_alert = True
+        elif state == AlertState.NORMAL:
+            self.reset()
+            return False
+        if not self.in_alert:
+            return False
+        if eye_state == EyeState.OPEN and not head_down:
+            if self.awake_since is None:
+                self.awake_since = timestamp
+            elif timestamp - self.awake_since >= self.recovery_seconds - 1e-9:
+                self.reset()
+                return True
+        else:
+            self.awake_since = None
+        return False
+
+
+def _build_eye_backend(config: Config, backend: str, method: str = "perclos"):
     if backend == "cnn":
         from drowsyalert.models.eye_cnn import CNNBackend
 
@@ -50,6 +83,11 @@ def _build_eye_backend(config: Config, backend: str):
             predictor.uncertainty_margin,
             predictor.checkpoint_sha256,
         )
+    if method == "fusion":
+        from drowsyalert.pipeline.fusion import AdaptiveEARBackend
+
+        predictor = AdaptiveEARBackend(config.ear_threshold)
+        return predictor, predictor.source, predictor.threshold, None, None
     return EARBackend(config.ear_threshold), "landmark_ear", config.ear_threshold, None, None
 
 
@@ -134,10 +172,10 @@ def run(
     (
         predictor,
         eye_source,
-        eye_threshold,
+        _,
         eye_uncertainty_margin,
         checkpoint_sha256,
-    ) = _build_eye_backend(config, backend)
+    ) = _build_eye_backend(config, backend, method)
     tracker = TemporalTracker(
         config.window_seconds,
         config.min_valid_seconds,
@@ -147,6 +185,7 @@ def run(
     )
     extra_tracker = ExtraTracker(config, method)
     engine = DecisionEngine(config, method)
+    recovery = AlertRecovery(recovery_seconds=2.0)
     resolved_method = method_metadata(config, method, eye_source)
     audio_policy = _audio_policy(mute, video)
     # Video replay uses video time for features but is silent unless used live.
@@ -164,7 +203,7 @@ def run(
         resolved_config=asdict(config),
         model={
             "eye_source": eye_source,
-            "eye_threshold": eye_threshold,
+            "eye_threshold": predictor.threshold,
             "eye_uncertainty_margin": eye_uncertainty_margin,
             "checkpoint_sha256": checkpoint_sha256,
             "face_model": Path(config.face_model).name,
@@ -202,6 +241,25 @@ def run(
                     height, width = sample.image.shape[:2]
                     extra = extra_tracker.update(face, sample.timestamp, width, height)
                     decision = engine.decide(eyes.state, temporal, extra)
+                    if not headless and recovery.should_recover(
+                        sample.timestamp, decision.state, eyes.state, extra.head_down
+                    ):
+                        tracker.clear_closed_history()
+                        extra_tracker.reset_cues(reset_baseline=False)
+                        temporal = replace(
+                            temporal,
+                            closed_seconds=0.0,
+                            perclos=0.0 if temporal.perclos is not None else None,
+                        )
+                        extra = replace(
+                            extra,
+                            yawns=0,
+                            yawn_event=False,
+                            yawn_active_seconds=0.0,
+                            head_down=False,
+                            head_down_seconds=0.0,
+                        )
+                        decision = engine.decide(eyes.state, temporal, extra)
                     played = audio.update(decision.state, time.monotonic())
                     elapsed = time.perf_counter() - frame_start
                     fps = 1 / elapsed if elapsed else 0.0
@@ -210,7 +268,7 @@ def run(
                             sample=sample,
                             method=method,
                             resolved_method=resolved_method,
-                            eye_threshold=eye_threshold,
+                            eye_threshold=predictor.threshold,
                             eye_uncertainty_margin=eye_uncertainty_margin,
                             checkpoint_sha256=checkpoint_sha256,
                             face=face,
@@ -232,8 +290,16 @@ def run(
                             draw_overlay(sample.image, face, eyes, temporal, extra, decision, fps),
                         )
                         delay = max(1, int(1000 / source.fps - elapsed * 1000)) if video else 1
-                        if cv2.waitKey(delay) & 0xFF in (ord("q"), ord("Q"), 27):
+                        key = cv2.waitKey(delay) & 0xFF
+                        if key in (ord("q"), ord("Q"), 27):
                             break
+                        if key in (ord("r"), ord("R")):
+                            tracker.clear_closed_history()
+                            extra_tracker.reset_cues(reset_baseline=True)
+                            if hasattr(predictor, "reset"):
+                                predictor.reset()
+                            recovery.reset()
+                            audio.stop()
                         if cv2.getWindowProperty("DrowsyAlert", cv2.WND_PROP_VISIBLE) < 1:
                             break
                     frame_count += 1
@@ -271,7 +337,7 @@ def run(
         "fps": frame_count / seconds if seconds else 0,
         "input_kind": source_kind,
         "eye_source": eye_source,
-        "eye_threshold": eye_threshold,
+        "eye_threshold": predictor.threshold,
         "eye_uncertainty_margin": eye_uncertainty_margin,
         "checkpoint_sha256": checkpoint_sha256,
         "method": method,

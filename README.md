@@ -5,7 +5,7 @@
 
 ## Overview
 
-DrowsyAlert is a research prototype for exploring signs of driver drowsiness from a local webcam or timestamped video. It tracks eye state via EAR (default) or an optional EyeCNN classifier, computes time-weighted PERCLOS and prolonged closure while preserving `UNKNOWN` when observation is lost, and supports method comparison across `perclos` (A), `perclos-yawn` (B), and `perclos-head-pose` (C).
+DrowsyAlert is a research prototype for exploring signs of driver drowsiness from a local webcam or timestamped video. It tracks eye state via EAR (default) or an optional EyeCNN classifier, computes time-weighted PERCLOS and prolonged closure while preserving `UNKNOWN` when observation is lost, and supports method comparison across `perclos` (A), `perclos-yawn` (B), `perclos-head-pose` (C), and an experimental adaptive multi-cue `fusion` mode (D; A/B/C remain the frozen held-out comparison methods).
 
 This is **not** a certified safety device or medical diagnostic tool. On the held-out CEW eye-patch test set (`728` images), EyeCNN achieved `0.907967` Accuracy (`0.907904` macro F1) for static eye-image classification only. On the 26-clip held-out NITYMED test set under Protocol v1.2 (`ai_visual_blind_review`, clip-disjoint), primary 1-second system Accuracy was `0.7476` (A), `0.7209` (B), and `0.7472` (C) at `0.8525` coverage — below the `>= 0.90` video target.
 
@@ -28,7 +28,7 @@ uv run drowsyalert --video path/to/video.mp4 --headless --method perclos-yawn --
 ```
 
 - **Live states:** `NORMAL` (ready window, below threshold), `ALERT` (sustained closure or PERCLOS/cue rule met), `UNKNOWN` (missing face/eyes, uncertain prediction, bad timestamps, or warm-up — never treated as `NORMAL`).
-- **Controls:** Press `Q` or `Esc` to exit; add `--mute` to disable Windows audio without altering decisions.
+- **Controls:** Press `Q` or `Esc` to exit; press `R` to reset active alerts and recalibrate baselines in live view (live alerts also auto-recover to `NORMAL` after 2 s of continuous open eyes without head-down); add `--mute` to disable Windows audio without altering decisions.
 - **Configs:** See [`configs/config.yaml`](configs/config.yaml) (starting defaults) and [`configs/evaluation-v1.1.yaml`](configs/evaluation-v1.1.yaml) (frozen NITYMED `T-158` config).
 
 ## Training & Checks
@@ -55,7 +55,7 @@ uv run python -m pytest -p no:cacheprovider -q
 | 4. Real-Time Alert | G4 | Blocked (HW) | Software + 5-frame muted capture pass; live webcam/audio check (`T-018`) blocked by broken laptop camera |
 | 5. Research Features | G5 | Complete | Isolated A/B/C cues (`perclos-yawn`, `perclos-head-pose`), JSON/CSV records |
 | 6. Video Evaluation | G6 | Complete (v1.2) | Frozen [`configs/evaluation-v1.1.yaml`](configs/evaluation-v1.1.yaml) (`T-158`), AI-blind test review (`T-159`/`T-139`), held-out A/B/C (`T-149`: `0.7476` A / `0.7209` B / `0.7472` C sysAcc; [report](docs/en/research/heldout-evaluation-v1.2.md)) |
-| 7. Delivery & Export | G7 | In progress | `244` tests, Ruff, `uv build` (`T-165`), traceability (`T-167`), docs (`T-168`–`T-171`), and `report-tables-v1.2/` complete; pending 35–45p report & slides (`T-031`) |
+| 7. Delivery & Export | G7 | In progress | `255` tests, Ruff, `uv build` (`T-165`), traceability (`T-167`), docs (`T-168`–`T-171`), and `report-tables-v1.2/` complete; pending 35–45p report & slides (`T-031`) |
 
 ## Layout & Documentation
 
@@ -65,7 +65,7 @@ demo/                   Demo entry point (demo/app.py)
 docs/                   Bilingual documentation index (en/, vi/)
 scripts/                Dataset prep, training, sweep, evaluation, table export
 src/drowsyalert/        detection/, features/, models/, pipeline/, experiments/, utils/, assets/
-tests/                  Automated unit and integration suite (26 files, 244 tests)
+tests/                  Automated unit and integration suite (27 files, 255 tests)
 data/, models/, outputs/, specs/   Local gitignored data, weights, results, and Spec Kit artifacts
 ```
 
