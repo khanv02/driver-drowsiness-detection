@@ -55,7 +55,7 @@ uv run python -m pytest -p no:cacheprovider -q
 | 4. Cảnh báo thời gian thực | G4 | Chờ phần cứng | Phần mềm và smoke test 5 frame tắt tiếng đạt; test webcam/loa thật (`T-018`) kẹt do hỏng camera laptop |
 | 5. Tính năng nghiên cứu | G5 | Hoàn thành | Tách biệt A/B/C (`perclos-yawn`, `perclos-head-pose`), xuất log JSON/CSV |
 | 6. Đánh giá trên video | G6 | Hoàn thành (v1.2) | Đóng băng [`configs/evaluation-v1.1.yaml`](configs/evaluation-v1.1.yaml) (`T-158`), chú thích AI mù (`T-159`/`T-139`), held-out A/B/C (`T-149`: `0.7476` A / `0.7209` B / `0.7472` C sysAcc; [kết quả](docs/vi/research/heldout-evaluation-v1.2.md)) |
-| 7. Bàn giao & xuất bảng | G7 | Đang hoàn tất | `255` test, Ruff, `uv build` (`T-165`), truy vết (`T-167`), tài liệu (`T-168`–`T-171`) và `report-tables-v1.2/` xong; chờ báo cáo 35–45 trang & slide (`T-031`) |
+| 7. Bàn giao & xuất bảng | G7 | Đang hoàn tất | `258` test, Ruff, `uv build` (`T-165`), truy vết (`T-167`), tài liệu (`T-168`–`T-171`) và `report-tables-v1.2/` xong; chờ báo cáo 35–45 trang & slide (`T-031`) |
 
 ## Cấu trúc và tài liệu
 
@@ -65,7 +65,7 @@ demo/                   Entry point demo (demo/app.py)
 docs/                   Thư mục tài liệu song ngữ (en/, vi/)
 scripts/                Script chuẩn bị dữ liệu, train, sweep, đánh giá, xuất bảng
 src/drowsyalert/        detection/, features/, models/, pipeline/, experiments/, utils/, assets/
-tests/                  Bộ kiểm thử tự động (27 file, 255 test)
+tests/                  Bộ kiểm thử tự động (27 file, 258 test)
 data/, models/, outputs/, specs/   Dữ liệu, trọng số, kết quả và Spec Kit cục bộ (đã gitignore)
 ```
 

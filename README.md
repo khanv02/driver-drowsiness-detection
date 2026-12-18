@@ -55,7 +55,7 @@ uv run python -m pytest -p no:cacheprovider -q
 | 4. Real-Time Alert | G4 | Blocked (HW) | Software + 5-frame muted capture pass; live webcam/audio check (`T-018`) blocked by broken laptop camera |
 | 5. Research Features | G5 | Complete | Isolated A/B/C cues (`perclos-yawn`, `perclos-head-pose`), JSON/CSV records |
 | 6. Video Evaluation | G6 | Complete (v1.2) | Frozen [`configs/evaluation-v1.1.yaml`](configs/evaluation-v1.1.yaml) (`T-158`), AI-blind test review (`T-159`/`T-139`), held-out A/B/C (`T-149`: `0.7476` A / `0.7209` B / `0.7472` C sysAcc; [report](docs/en/research/heldout-evaluation-v1.2.md)) |
-| 7. Delivery & Export | G7 | In progress | `255` tests, Ruff, `uv build` (`T-165`), traceability (`T-167`), docs (`T-168`–`T-171`), and `report-tables-v1.2/` complete; pending 35–45p report & slides (`T-031`) |
+| 7. Delivery & Export | G7 | In progress | `258` tests, Ruff, `uv build` (`T-165`), traceability (`T-167`), docs (`T-168`–`T-171`), and `report-tables-v1.2/` complete; pending 35–45p report & slides (`T-031`) |
 
 ## Layout & Documentation
 
@@ -65,7 +65,7 @@ demo/                   Demo entry point (demo/app.py)
 docs/                   Bilingual documentation index (en/, vi/)
 scripts/                Dataset prep, training, sweep, evaluation, table export
 src/drowsyalert/        detection/, features/, models/, pipeline/, experiments/, utils/, assets/
-tests/                  Automated unit and integration suite (27 files, 255 tests)
+tests/                  Automated unit and integration suite (27 files, 258 tests)
 data/, models/, outputs/, specs/   Local gitignored data, weights, results, and Spec Kit artifacts
 ```
 

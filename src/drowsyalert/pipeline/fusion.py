@@ -83,7 +83,7 @@ class AdaptiveEARBackend:
                 source=self.source,
                 reason=observation.reason or "Face unavailable",
             )
-        if observation.ears is None:
+        if observation.ears is None or len(observation.ears) != 2:
             self._ema = (None, None)
             return EyeObservation(
                 EyeState.UNKNOWN,

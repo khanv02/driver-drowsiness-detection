@@ -1,4 +1,5 @@
 import csv
+import json
 import math
 
 import cv2
@@ -581,3 +582,147 @@ def test_live_alert_auto_recovers_to_normal_and_r_key_resets(monkeypatch, tmp_pa
     assert StopCountingAlert.instances[-1].stop_calls >= 1
     assert manual_rows[55]["state"] == "ALERT"
     assert manual_rows[57]["state"] == "NORMAL"
+
+    # Scenario C: --record disables live auto-recovery so JSON stays replay-faithful.
+    monkeypatch.setattr(realtime.cv2, "waitKey", lambda *_args: -1)
+    record_path = tmp_path / "rec.json"
+    realtime.run(
+        config,
+        method="perclos",
+        headless=False,
+        mute=True,
+        record_path=record_path,
+    )
+    recorded = json.loads(record_path.read_text(encoding="utf-8"))
+    assert recorded["frames"][76]["state"] == "ALERT"
+    assert recorded["frames"][-1]["state"] == "ALERT"
+
+
+def test_alert_recovery_ignores_short_blinks_and_cancels_on_sustained_closure():
+    recovery = realtime.AlertRecovery(recovery_seconds=2.0, blink_tolerance_seconds=0.4)
+    assert recovery.should_recover(0.0, AlertState.ALERT, EyeState.CLOSED, 2.0, False) is False
+    # Eyes reopen -> starts recovery clock at t=0.5s.
+    assert recovery.should_recover(0.5, AlertState.ALERT, EyeState.OPEN, 0.0, False) is False
+    # Short normal blink (0.2s < 0.4s) preserves recovery timer.
+    assert recovery.should_recover(1.5, AlertState.ALERT, EyeState.CLOSED, 0.2, False) is False
+    assert recovery.should_recover(2.5, AlertState.ALERT, EyeState.OPEN, 0.0, False) is True
+
+    # Sustained eye closure (>= 0.4s) cancels recovery clock.
+    recovery.reset()
+    recovery.should_recover(0.0, AlertState.ALERT, EyeState.CLOSED, 2.0, False)
+    recovery.should_recover(0.5, AlertState.ALERT, EyeState.OPEN, 0.0, False)
+    assert recovery.should_recover(1.5, AlertState.ALERT, EyeState.CLOSED, 0.5, False) is False
+    assert recovery.should_recover(2.5, AlertState.ALERT, EyeState.OPEN, 0.0, False) is False
+    assert recovery.should_recover(3.5, AlertState.ALERT, EyeState.OPEN, 0.0, False) is False
+    assert recovery.should_recover(4.5, AlertState.ALERT, EyeState.OPEN, 0.0, False) is True
+
+
+def test_adaptive_ear_backend_handles_malformed_ears_tuple():
+    backend = AdaptiveEARBackend(0.18)
+    obs = backend.predict(FaceObservation(True, ears=(0.3,)))  # type: ignore[arg-type]
+    assert obs.state == EyeState.UNKNOWN
+    assert "unavailable" in obs.reason.lower()
+
+
+def test_r_key_in_fusion_resets_adaptive_ear_and_recaptures_head_baseline(monkeypatch, tmp_path):
+    frame = np.zeros((480, 640, 3), dtype=np.uint8)
+    base_face = _projected_face_with_mar(15.0, 0.1)
+
+    class PoseSource:
+        source_kind = "live_monotonic"
+        fps = 25.0
+
+        def __init__(self, *_args, **_kwargs):
+            self.samples = iter(
+                [
+                    FrameSample(i, round(i * 0.04, 3), frame.copy(), self.source_kind)
+                    for i in range(34)
+                ]
+            )
+
+        def read(self):
+            return next(self.samples, None)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return None
+
+    class PoseDetector:
+        def __init__(self, *_args, **_kwargs):
+            self.obs = iter(
+                [
+                    FaceObservation(
+                        True,
+                        landmarks=base_face.landmarks.copy(),
+                        ears=(0.42, 0.42),
+                        eye_valid=(True, True),
+                    )
+                    for _ in range(34)
+                ]
+            )
+
+        def detect(self, _frame, _timestamp):
+            return next(self.obs)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return None
+
+    class SilentAlert:
+        def __init__(self, _cooldown, *, enabled):
+            self.enabled = enabled
+
+        def update(self, *_):
+            return False
+
+        def stop(self):
+            return None
+
+        def close(self):
+            return None
+
+        def metadata(self):
+            return {
+                "enabled": self.enabled,
+                "available": False,
+                "alert_active": False,
+                "playing": False,
+                "play_count": 0,
+                "failure_count": 0,
+                "last_error": None,
+                "cooldown_seconds": 5.0,
+                "sound": "fake.wav",
+            }
+
+    wait_calls = {"count": 0}
+
+    def wait_with_r(_delay):
+        idx = wait_calls["count"]
+        wait_calls["count"] += 1
+        return ord("r") if idx == 30 else -1
+
+    monkeypatch.setattr(realtime, "VideoSource", PoseSource)
+    monkeypatch.setattr(realtime, "FaceDetector", PoseDetector)
+    monkeypatch.setattr(realtime, "AlertManager", SilentAlert)
+    monkeypatch.setattr(realtime.cv2, "imshow", lambda *_args: None)
+    monkeypatch.setattr(realtime.cv2, "getWindowProperty", lambda *_args: 1.0)
+    monkeypatch.setattr(realtime.cv2, "destroyAllWindows", lambda: None)
+    monkeypatch.setattr(realtime.cv2, "waitKey", wait_with_r)
+
+    config = _fusion_config(head_pose_reference_degrees=0.0)
+    log_path = tmp_path / "fusion_r.csv"
+    realtime.run(config, method="fusion", headless=False, mute=True, log_path=log_path)
+    with log_path.open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+
+    # Frame 30 ran before 'r' was pressed -> threshold was adapted (~0.231) and pitch ~15 deg.
+    assert math.isclose(float(rows[30]["eye_threshold"]), 0.42 * 0.55, rel_tol=1e-6)
+    assert float(rows[30]["pose_reference_pitch"]) == 0.0
+    # Frame 31 runs immediately after 'r' -> threshold resets to 0.18, baseline recaptures ~15 deg.
+    assert float(rows[31]["eye_threshold"]) == 0.18
+    assert float(rows[31]["pose_reference_pitch"]) == pytest.approx(15.0, abs=0.2)
+    assert float(rows[31]["pitch"]) == pytest.approx(0.0, abs=0.2)

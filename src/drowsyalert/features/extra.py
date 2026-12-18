@@ -251,7 +251,7 @@ class ExtraTracker:
         self.cues.yawn_counted = False
         self.cues.head_start = None
         if reset_baseline:
-            self.baseline = self.config.head_pose_reference_degrees
+            self.baseline = None
 
     def _update_yawn(self, observation: FaceObservation, timestamp: float) -> ExtraFeatures:
         mar, mar_reason = self._extract_mar(observation)

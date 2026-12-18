@@ -27,7 +27,7 @@ def archive_identity(path: Path) -> dict[str, str | int]:
         "sha256": file_sha256(path),
         "source_page": CEW_PAGE,
         "action": (
-            "Record this identity in docs/research/dataset-card.md; "
+            "Record this identity in docs/en/research/dataset-card.md; "
             "extract under data/raw/cew/."
         ),
     }

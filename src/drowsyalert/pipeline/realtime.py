@@ -37,8 +37,9 @@ def _audio_policy(mute: bool, video: Path | None) -> str:
 class AlertRecovery:
     """Clear sticky rolling-window alerts in live mode after sustained awake recovery."""
 
-    def __init__(self, recovery_seconds: float = 2.0):
+    def __init__(self, recovery_seconds: float = 2.0, blink_tolerance_seconds: float = 0.4):
         self.recovery_seconds = float(recovery_seconds)
+        self.blink_tolerance_seconds = float(blink_tolerance_seconds)
         self.in_alert = False
         self.awake_since: float | None = None
 
@@ -47,7 +48,12 @@ class AlertRecovery:
         self.awake_since = None
 
     def should_recover(
-        self, timestamp: float, state: AlertState, eye_state: EyeState, head_down: bool
+        self,
+        timestamp: float,
+        state: AlertState,
+        eye_state: EyeState,
+        closed_seconds: float,
+        head_down: bool,
     ) -> bool:
         if state == AlertState.ALERT:
             self.in_alert = True
@@ -56,14 +62,18 @@ class AlertRecovery:
             return False
         if not self.in_alert:
             return False
-        if eye_state == EyeState.OPEN and not head_down:
+        sustained_closure = (
+            eye_state == EyeState.CLOSED and closed_seconds >= self.blink_tolerance_seconds - 1e-9
+        )
+        if head_down or eye_state == EyeState.UNKNOWN or sustained_closure:
+            self.awake_since = None
+            return False
+        if eye_state == EyeState.OPEN:
             if self.awake_since is None:
                 self.awake_since = timestamp
             elif timestamp - self.awake_since >= self.recovery_seconds - 1e-9:
                 self.reset()
                 return True
-        else:
-            self.awake_since = None
         return False
 
 
@@ -79,7 +89,6 @@ def _build_eye_backend(config: Config, backend: str, method: str = "perclos"):
         return (
             predictor,
             predictor.source,
-            predictor.threshold,
             predictor.uncertainty_margin,
             predictor.checkpoint_sha256,
         )
@@ -87,8 +96,8 @@ def _build_eye_backend(config: Config, backend: str, method: str = "perclos"):
         from drowsyalert.pipeline.fusion import AdaptiveEARBackend
 
         predictor = AdaptiveEARBackend(config.ear_threshold)
-        return predictor, predictor.source, predictor.threshold, None, None
-    return EARBackend(config.ear_threshold), "landmark_ear", config.ear_threshold, None, None
+        return predictor, predictor.source, None, None
+    return EARBackend(config.ear_threshold), "landmark_ear", None, None
 
 
 def _build_frame_row(
@@ -172,7 +181,6 @@ def run(
     (
         predictor,
         eye_source,
-        _,
         eye_uncertainty_margin,
         checkpoint_sha256,
     ) = _build_eye_backend(config, backend, method)
@@ -241,8 +249,12 @@ def run(
                     height, width = sample.image.shape[:2]
                     extra = extra_tracker.update(face, sample.timestamp, width, height)
                     decision = engine.decide(eyes.state, temporal, extra)
-                    if not headless and recovery.should_recover(
-                        sample.timestamp, decision.state, eyes.state, extra.head_down
+                    if not headless and record_path is None and recovery.should_recover(
+                        sample.timestamp,
+                        decision.state,
+                        eyes.state,
+                        temporal.closed_seconds,
+                        extra.head_down,
                     ):
                         tracker.clear_closed_history()
                         extra_tracker.reset_cues(reset_baseline=False)
